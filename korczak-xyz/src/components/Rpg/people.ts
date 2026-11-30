@@ -418,7 +418,8 @@ function pixelsOf(source: CanvasImageSource, size: number): Pixels | null {
  * load, says nothing, and the model is taken as it is.
  */
 async function turnedRound(url: string, mesh: THREE.Mesh, geometry: THREE.BufferGeometry, picture: string | undefined, label: string): Promise<boolean> {
-  const key = `${url}?facing=1`;
+  // `facing=2` since the verdict needs a clear lead (30 Nov 2026): a `back` kept under `facing=1` may be one of the false turns.
+  const key = `${url}?facing=2`;
   let cache: Cache | null = null;
   try {
     cache = typeof caches === 'undefined' ? null : await caches.open(CACHE);

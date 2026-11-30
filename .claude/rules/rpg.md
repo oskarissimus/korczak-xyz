@@ -1476,6 +1476,18 @@ content-hashed and immutable.
     Meshy rig is not found on the account from another device and is paid for there again. No picture
     (Meshy's text-to-3D), or one that will not load, leaves the model as it is; `rpg.person.turned`
     is logged when one is turned.
+    **The back has to win by a clear lead** (owner, 30 Nov 2026, the third time: "a character rigged
+    back to front on prod again — audit how often"). The audit of all 76 people made on everyrpg
+    (9–30 Nov, 19 worlds) found TRELLIS had turned **none** round, and this check had turned two that
+    faced +Z — Elara (`wmwx8nnyo1`, 26 Nov, back 37 against front 39) and Remigiusz (`wmx3n0bjq0`,
+    30 Nov, 36 against 41), both rigs kept on the account under `&turn=1`. The people's pictures had
+    moved from Gemini (grey ground, a true T-pose, and TRELLIS left the backs dark) to FLUX schnell
+    (white ground, palms up, the back coloured like the front), and the front's lead fell from a median
+    1.91× to 1.16×. Now a model is turned only when back ≤ `TURN_RATIO` (0.75) × front — Mila was
+    0.66 — and the verdict is kept under `?facing=2`, so the false `back`s cached under `facing=1`
+    are judged again. One person in the 76 came back **sideways** (Boran, `wmwat1gf92`, 10 Nov, 90°
+    about Y); this check compares only ±Z and does not catch it. The contact sheets are in
+    `/mnt/project-files/rpg/rig-tylem/`.
   - Each worked-out rig is a console row (kind `fal`, model `self-rig` at $0 or
     `fal-ai/meshy/rigging` at $0.20, adding to the fal.ai total); a cached one is not. TRELLIS sets no metallic factor, which glTF reads as fully metal, so `people.ts` sets 0.
     The weapon in a generated hand is aimed from the hand's bind pose (`generatedGrip`), the donor

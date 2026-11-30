@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { facing, figure, turnGlb, view, type Pixels, type TexturedMesh } from './facing';
+import { facing, figure, TURN_RATIO, turnGlb, view, type Pixels, type TexturedMesh } from './facing';
 
 /**
  * A flat "person": a front sheet at z = +0.1 wound toward +Z and a back sheet at z = −0.1 wound
@@ -90,6 +90,16 @@ describe('facing', () => {
     const seen = facing(mesh, texture, picture([0, 200, 0], [0, 200, 0]))!;
     expect(seen.turned).toBe(true);
     expect(seen.back).toBeLessThan(seen.front);
+  });
+
+  it('keeps a model whose back is only a little nearer (Remigiusz, 30 Nov 2026)', () => {
+    const { mesh, texture } = sheetPerson();
+    // The front's top red, its bottom blue; the back all green. A picture of olive on top and
+    // slate below sits nearer the back (0.83), but not by the lead a turn needs.
+    const seen = facing(mesh, texture, picture([100, 120, 60], [60, 120, 140]))!;
+    expect(seen.back).toBeLessThan(seen.front);
+    expect(seen.back).toBeGreaterThan(seen.front * TURN_RATIO);
+    expect(seen.turned).toBe(false);
   });
 });
 

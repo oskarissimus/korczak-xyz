@@ -16,6 +16,16 @@
  * each is compared with the picture cut to its figure; the nearer one is the front. On those twelve
  * people every one came out right, the closest a trench coat that looks much the same from behind
  * (33 against 38, mean colour distance out of 255), Mila 51 against 34.
+ *
+ * **The back has to win clearly, not by a hair** (owner, 30 Nov 2026, the third time a character
+ * rigged back to front). An audit of all 76 people made on everyrpg (9–30 Nov) found TRELLIS had
+ * turned none of them round — and this check had turned two that faced +Z: Elara (26 Nov, back 37
+ * against front 39) and Remigiusz (30 Nov, 36 against 41), whose rigs then faced their backs. Since
+ * the people's pictures come from FLUX schnell (white ground, palms up) and TRELLIS colours the back
+ * as fully as the front, the front's usual lead fell from 1.91× (pictures by Gemini, to 13 Nov) to
+ * 1.16×; 13 of 34 newer people were within 15 %. So a model is turned only when its back is nearer
+ * by `TURN_RATIO` or more: Mila was 0.66, the two false turns 0.94 and 0.88. A model that came back
+ * sideways (Boran, 10 Nov, 90° about Y) is neither, and this check does not see it.
  */
 
 /** Pixels, RGBA row by row, as `getImageData` answers them. */
@@ -143,8 +153,11 @@ function distance(a: Float32Array, b: Float32Array): number {
   return n ? sum / n : Infinity;
 }
 
+/** Turned only when the back view is at most this fraction of the front view's distance (Mila 0.66; the false turns 0.88 and 0.94). */
+export const TURN_RATIO = 0.75;
+
 export interface Facing {
-  /** True when the model faces −Z: the picture matches its back view better than its front. */
+  /** True when the model faces −Z: the picture matches its back view clearly better than its front (`TURN_RATIO`). */
   turned: boolean;
   /** The two distances, out of 255, for the console. */
   front: number;
@@ -158,7 +171,7 @@ export function facing(mesh: TexturedMesh, texture: Pixels, picture: Pixels): Fa
   const front = distance(view(mesh, texture, 1), fig);
   const back = distance(view(mesh, texture, -1), fig);
   if (!Number.isFinite(front) || !Number.isFinite(back)) return null;
-  return { turned: back < front, front, back };
+  return { turned: back <= front * TURN_RATIO, front, back };
 }
 
 /**
