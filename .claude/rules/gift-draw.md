@@ -35,4 +35,8 @@ names are gone from the list), presses *Losuj* and sees whom they buy for.
   reel and the result never move the heading. The reel (`SlotReel.tsx`) spins while the answer is
   asked for, then slows and lands on it; confetti and the pop are transforms in an absolutely
   positioned layer, so none of it is layout. Reduced motion skips both.
+- **The organiser hands out a short link**, korczak.xyz/s/{code} (`useShortLink`, see *Short links*
+  in CLAUDE.md), not the long `?id=` one. The field shows "…" in the same box until it is known;
+  copy and share fall back to the long link meanwhile. Removing a draw deletes its short link too.
+  The participant page itself still lives at `?id=` — the short link only forwards there.
 - `functions/src/rules.test.ts` has the contract (*the gift draw*); it runs before every rules deploy.

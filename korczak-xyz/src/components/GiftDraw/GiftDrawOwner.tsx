@@ -8,17 +8,26 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 
 import { useAuth } from '../../hooks/useAuth';
+import { useShortLink } from '../../hooks/useShortLink';
 import { getDb } from '../../lib/firebase';
 import { log, describeError } from '../../lib/logger';
 import { checkNames, MAX_TITLE_LENGTH, parseNames } from '../../utils/giftDraw/draw';
 import { createDraw, deleteDraw, drawLink, listMyDraws, type OwnedDraw } from '../../utils/giftDraw/store';
+import { pathOf } from '../../utils/shortLinks/code';
+import { unshorten } from '../../utils/shortLinks/store';
 import { fill, translations, type GiftDrawText, type Lang } from './translations';
 
 interface Props {
   lang: Lang;
 }
 
-function LinkBox({ link, t }: { link: string; t: GiftDrawText }) {
+/**
+ * The draw's link, shortened to korczak.xyz/s/{code} (`useShortLink`). Until the short one is known
+ * the field holds "…" in the same box, and copy/share hand out the long link, which works too.
+ */
+function LinkBox({ url, uid, t }: { url: string; uid: string | null; t: GiftDrawText }) {
+  const short = useShortLink(url, uid);
+  const link = short ?? url;
   const [copied, setCopied] = useState(false);
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
@@ -37,7 +46,7 @@ function LinkBox({ link, t }: { link: string; t: GiftDrawText }) {
       <input
         className="gd-input gd-link-input"
         readOnly
-        value={link}
+        value={short ?? '…'}
         onFocus={(e) => e.currentTarget.select()}
         aria-label={t.copy}
       />
@@ -158,6 +167,8 @@ export default function GiftDrawOwner({ lang }: Props) {
     if (!db) return;
     try {
       await deleteDraw(db, draw);
+      const path = pathOf(drawLink(window.location.origin, lang, draw.id), window.location.origin);
+      if (uid && path) void unshorten(db, uid, path).catch(() => undefined);
       if (createdId === draw.id) setCreatedId(null);
       setDraws((list) => list?.filter((d) => d.id !== draw.id) ?? null);
     } catch (e) {
@@ -208,7 +219,7 @@ export default function GiftDrawOwner({ lang }: Props) {
       {createdId && (
         <section className="gd-panel gd-created">
           <p className="gd-created-lead">{t.created}</p>
-          <LinkBox link={drawLink(origin, lang, createdId)} t={t} />
+          <LinkBox url={drawLink(origin, lang, createdId)} uid={uid} t={t} />
         </section>
       )}
 
@@ -241,7 +252,7 @@ export default function GiftDrawOwner({ lang }: Props) {
                       </li>
                     ))}
                   </ul>
-                  <LinkBox link={link} t={t} />
+                  <LinkBox url={link} uid={uid} t={t} />
                   <div className="gd-draw-actions">
                     <a className="gd-link-btn" href={link}>
                       {t.open}

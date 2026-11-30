@@ -90,3 +90,9 @@
 /pl/apps/rpg/language       /pl/apps/rpg/ 200
 /pl/apps/rpg/diesel         /pl/apps/rpg/ 200
 /pl/apps/rpg/world/*        /pl/apps/rpg/ 200
+
+# Short links: korczak.xyz/s/{code}. A 200 rewrite, not a redirect - the address bar keeps the short
+# link while /link/ (src/pages/link.astro) looks the code up in Firestore and replaces itself with
+# the page it stands for. The target is a different path from the source on purpose: rewriting
+# /s/* onto a page that itself lives under /s/ would match its own rule.
+/s/*                          /link/                     200

@@ -23,7 +23,7 @@
 export const SITE = 'https://korczak.xyz';
 
 /** Routes with no Polish counterpart. Everything else on the site is a matched pair. */
-const NO_ALTERNATES = new Set(['/404/', '/offline/']);
+const NO_ALTERNATES = new Set(['/404/', '/offline/', '/link/']);
 
 /**
  * Pages that should not be in the index at all: a sign-in form, two admin panels, the two
@@ -44,6 +44,8 @@ const NOINDEX = new Set([
   '/apps/shopping/share/',
   // A gift draw's participant page: means nothing without the ?id= the organiser sends.
   '/apps/gift-draw/draw/',
+  // Where korczak.xyz/s/{code} is rewritten to: a short link's one-request stop on the way to its page.
+  '/link/',
   // The RPG's model lab: a developer's bench for comparing generated people, nothing to arrive at cold.
   '/apps/rpg-models/',
 ]);
