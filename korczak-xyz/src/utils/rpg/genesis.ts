@@ -776,7 +776,9 @@ function finish(lines: string[], ctx: GenesisContext, language: string, target: 
     '  "player": string (who the player is here and why they help),',
     '  "address": string (how people address the player, one or two words, as said to them),',
     '  "hub": string (the name of the settlement where the player starts),',
-    '  "words": [up to 6 words or short phrases people here use]',
+    '  "words": [up to 4 everyday words or short phrases people here say, in lowercase, each one a newcomer',
+    '            understands at once without explanation (a greeting, an oath, a word for the hero\'s trade); no names,',
+    '            no titles, no invented jargon]',
     ' }',
     '}',
   );
@@ -931,10 +933,7 @@ export function parseBrief(raw: unknown): WorldBrief | null {
     player,
     address: text(r.address, 40) ?? '',
     hub,
-    words: (Array.isArray(r.words) ? r.words : [])
-      .map((w) => text(w, 40))
-      .filter((w): w is string => w !== null)
-      .slice(0, 6),
+    words: plainWords((Array.isArray(r.words) ? r.words : []).map((w) => text(w, 40)).filter((w): w is string => w !== null)),
   };
 }
 
@@ -1173,6 +1172,7 @@ export function pickWorld(worlds: readonly WorldBible[], target = 0, random: () 
 
 /** The lines of the beat prompt that say where the story happens and who the player is. */
 export function worldLines(w: WorldBrief): string[] {
+  const words = plainWords(w.words ?? []);
   const lines = [
     `THE WORLD: "${w.name}". ${w.pitch}`,
     w.tone && `Tone: ${w.tone}.`,
@@ -1181,13 +1181,34 @@ export function worldLines(w: WorldBrief): string[] {
     w.people && `People: ${w.people}.`,
     w.architecture && `They build: ${w.architecture}.`,
     `What is dangerous: ${w.threats}.`,
-    `THE PLAYER ("the hero") is ${w.player}.${w.address ? ` People address them as "${w.address}".` : ''}`,
+    `THE PLAYER ("the hero") is ${w.player}.${w.address ? ` People may call them "${w.address}" now and then, never as the first word of a line, and a stranger meeting them for the first time does not.` : ''}`,
     `The hero is based in ${w.hub}, the settlement where every quest starts.`,
-    w.words.length ? `Words people here use: ${w.words.join(', ')}.` : '',
-    'Everything you write belongs to THIS world: its people, things, creatures, names, idioms and dangers. Never',
+    words.length
+      ? `Everyday words people here say, for flavour only: ${words.join(', ')}. Use one now and then, at most one in a line and none in the first lines a newcomer hears; always in lowercase, never as a name or a title.`
+      : '',
+    'Everything you write belongs to THIS world: its people, things, creatures, names and dangers. Never',
     'medieval European fantasy unless the world is that; never a name from an existing book, film or game.',
   ];
   return lines.filter((l): l is string => Boolean(l));
+}
+
+/**
+ * A world's `words`, as a newcomer can take them (owner, 30 Nov 2026: the first quest's lines were full of
+ * terms nobody had explained, and a third of the first step's came from this list). At most `WORDS_MAX`,
+ * no closing "!" or ".", and lowercase where a world wrote one capitalised like a title ("Skupienie!" →
+ * "skupienie"), so the beat does not carry it into a line as a proper noun. An acronym stays as written.
+ */
+export const WORDS_MAX = 4;
+export function plainWords(words: readonly string[]): string[] {
+  const out: string[] = [];
+  for (const raw of words) {
+    if (typeof raw !== 'string') continue;
+    let w = raw.trim().replace(/[\s!.?,;:…]+$/u, '').trim();
+    if (/^\p{Lu}\p{Ll}/u.test(w)) w = w[0].toLowerCase() + w.slice(1);
+    if (w && !out.some((o) => o.toLowerCase() === w.toLowerCase())) out.push(w);
+    if (out.length >= WORDS_MAX) break;
+  }
+  return out;
 }
 
 function cut(value: unknown, max: number): string {
@@ -1213,7 +1234,7 @@ export function demoWorld(value: unknown): WorldBrief | undefined {
     player: cut(r.player, 240),
     address: cut(r.address, 40),
     hub: cut(r.hub, 60),
-    words: Array.isArray(r.words) ? r.words.slice(0, 6).map((w) => cut(w, 40)).filter(Boolean) : [],
+    words: Array.isArray(r.words) ? plainWords(r.words.slice(0, 8).map((w) => cut(w, 40))) : [],
   };
   return brief.name && brief.player && brief.hub ? brief : undefined;
 }

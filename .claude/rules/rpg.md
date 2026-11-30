@@ -508,6 +508,38 @@ pauses under it, so a desktop gets its cursor back. No key is not a failure and 
 hand-written quest at once. Leaving to the intro with the panel up loses nothing: the decision is
 saved and Continue asks again.
 
+## The player is let into the world slowly
+
+Owner, 30 Nov 2026: "the game should be casual, above all its start, the first quest, the first line;
+characters speak as simply as possible; one or two things in the first beat; the aim is a narration
+that makes you curious, not flooding the player with terms". Measured first on the production quests
+(the report is a Claude Doc in the thread *Zmierz nagromadzenie nowych pojęć*): 1.38 new terms a line
+over the first five lines against 0.28 after the twentieth, 9 % explained where first said, 65 % never
+heard again; 30 % of the first step's came from the world's `words`, ~17 % from the address and the hub,
+39 % invented by the beat itself. Three changes, the report's directions 1, 2 and 4:
+
+- **A budget for the opening** (`noveltyBudget` in `quest.ts`, in `thisStep`'s opening branch). A world's
+  very first quest (no chronicle, nobody met): at most **two** new names or terms in the whole step
+  besides the npc and the hub, each explained in the sentence it is first said, everything else by its
+  plain everyday word, the greeting bringing in nothing but the npc. A later quest's opening: three.
+- **What the player already knows** (`knownTerms`, `knownLines`): every beat lists the world's name, the
+  hub, the places and people met, the dead, and every capitalised run in what this quest's steps and the
+  chronicle say (`capitalisedRuns`; a word that only opens a sentence does not count), newest last, 40 at
+  most. Anything else is new: at most one in a line, explained when first said. Worked out in the prompt
+  from the context it already has, so the demo needs nothing new. A guess, not a kept glossary: a
+  lowercase term is not caught.
+- **The world's `words` are flavour, not a vocabulary** (`plainWords` in `genesis.ts`): genesis asks for at
+  most four everyday words a newcomer understands without explanation, in lowercase, no names, titles or
+  jargon; every reader of them (the parser, `demoWorld`, `worldLines`) keeps four, drops a closing "!" and
+  lowercases a capitalised one ("Skupienie!" → "skupienie"), so kept worlds are cut too. `worldLines` says
+  to use one now and then, at most one in a line and none in the first lines; "idioms" left its list of
+  what everything must belong to. The address is "now and then, never the first word of a line", and not
+  said by a stranger meeting the hero.
+
+Measured the same day on ten production worlds, the opening on `FAST_MODEL` at low thinking, old prompt
+against new: capitalised new names and terms in the whole step 6.5 → 2.6 (an npc's inflected name still
+counts there), in the greeting 1.1 → 0.5, the address in the greeting 10 of 10 → 2 of 10.
+
 ## A quest is its own story, in a tone of its own
 
 Owner, 28 Oct 2026: "old places don't disappear, a new quest may use them but doesn't have to; the

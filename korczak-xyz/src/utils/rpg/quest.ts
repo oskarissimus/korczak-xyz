@@ -773,6 +773,7 @@ function thisStep(ctx: BeatContext, hub: string): string[] {
           ]
         : []),
       `Set "place" to "village" (that is ${hub}).`,
+      ...noveltyBudget(ctx, hub),
     ];
   }
   const where = [
@@ -803,6 +804,110 @@ function thisStep(ctx: BeatContext, hub: string): string[] {
     ...where,
     `${npc} They are at the place and speak once the job is done.`,
     `What the targets look like ("look"): shape is one of ${list(shapes)}; a "#rrggbb" colour; size 0.5 to 2.`,
+  ];
+}
+
+/*
+ * HOW MUCH IS NEW AT ONCE (owner, 30 Nov 2026: "the game should be casual, above all its start, the first
+ * quest, the first line; one or two things in the first beat; the aim is a narration that makes you curious,
+ * not flooding the player with terms"). Measured on the production quests the same day: 1.38 new terms a
+ * line over the first five lines against 0.28 after the twentieth, 9 % of them explained where first said,
+ * 65 % never heard again. So the opening is given a budget, and every step is told what the player has
+ * already heard (`knownTerms`), so that everything else counts as new and is explained.
+ */
+
+/** The opening's budget of new names and terms: two in a world's very first quest, three in a later one. */
+function noveltyBudget(ctx: BeatContext, hub: string): string[] {
+  const first = !ctx.chronicle.length && !ctx.characters.length;
+  if (first) {
+    return [
+      'THE PLAYER HAS JUST ARRIVED IN THIS WORLD AND KNOWS NOTHING OF IT. This is their very first conversation, so',
+      'keep it casual and easy to follow: everyday speech, a small concrete problem anyone understands at once.',
+      `In the WHOLE step (title, objective, greeting, story, small talk, clues, witness and decisions together) bring in`,
+      `at most TWO new names or terms of this world besides the npc's own name and ${hub}. Call everything else by its`,
+      'plain everyday word ("the well", "the old mine", "the night guard", "the sickness"), never by an invented name.',
+      'Each of the two is explained in the same sentence it is first said. The greeting brings in nothing new but the',
+      'npc themselves. The aim is curiosity: one strange detail the player wants to ask about, not a lesson about the',
+      'world. Leave the rest of the world for later steps and later quests.',
+    ];
+  }
+  return [
+    'This is the first conversation of a new quest: keep it easy to follow. In the whole step bring in at most THREE',
+    'new names or terms the player has not heard yet, each explained in the same sentence it is first said; call',
+    'everything else by its plain everyday word. The greeting brings in nothing new but the npc themselves.',
+  ];
+}
+
+const TERMS_MAX = 40;
+
+/**
+ * The names and terms the player has already heard in this world, newest last: the hub, the world's name, the
+ * places and people met, and every capitalised word or run of words in what this quest and the chronicle say
+ * (a word that opens a sentence is not counted, being capitalised for that alone). A guess, not a glossary the
+ * game keeps: a lowercase term is not caught, and the prompt only uses the list to tell the new from the known.
+ */
+export function knownTerms(ctx: BeatContext): string[] {
+  const world = ctx.world ?? classicWorld(ctx.lang);
+  const out: string[] = [];
+  const add = (t: string | null | undefined) => {
+    const term = t?.trim();
+    if (!term || term.length < 2) return;
+    const at = out.findIndex((o) => o.toLowerCase() === term.toLowerCase());
+    if (at >= 0) out.splice(at, 1);
+    out.push(term);
+  };
+  add(world.name);
+  add(world.hub);
+  const texts: string[] = [];
+  for (const q of ctx.chronicle.slice(-5)) {
+    add(q.title);
+    for (const st of q.steps) texts.push(st.chose, st.consequence);
+    texts.push(q.ending);
+  }
+  for (const p of ctx.places) add(p.name);
+  for (const c of ctx.characters) add(c.name);
+  for (const d of ctx.dead ?? []) add(d);
+  for (const st of ctx.history) {
+    add(st.placeName);
+    add(st.npcName);
+    texts.push(st.situation, st.heard ?? '', st.chose, st.consequence);
+  }
+  for (const t of texts) for (const term of capitalisedRuns(t)) add(term);
+  return out.slice(-TERMS_MAX);
+}
+
+/** Runs of capitalised words in a text, leaving out a word that only opens a sentence. */
+export function capitalisedRuns(text: string): string[] {
+  const runs: string[] = [];
+  let run: string[] = [];
+  let opens = true;
+  const flush = () => {
+    if (run.length) runs.push(run.join(' '));
+    run = [];
+  };
+  for (const m of text.matchAll(/[\p{L}\p{M}'’-]+|[^\p{L}\p{M}\s'’-]+/gu)) {
+    const tok = m[0];
+    if (!/\p{L}/u.test(tok)) {
+      flush();
+      if (/[.!?…:;"„”“«»—–()[\]]/u.test(tok)) opens = true;
+      continue;
+    }
+    const capital = /^\p{Lu}\p{Ll}/u.test(tok);
+    if (capital && (!opens || run.length)) run.push(tok);
+    else flush();
+    opens = false;
+  }
+  flush();
+  return runs;
+}
+
+function knownLines(ctx: BeatContext): string[] {
+  const terms = knownTerms(ctx);
+  return [
+    `WHAT THE PLAYER ALREADY KNOWS: ${list(terms)}. These may be used freely. Any other name or term of this world`,
+    'is NEW to the player: at most one new one in a line, never two in one sentence, and the first time it is said,',
+    'say plainly what it is in the same sentence ("Brana, our ferrywoman, saw it", "the sluice, the gate that holds',
+    'the river back, is open"). A thing that can be said in plain everyday words needs no name of its own.',
   ];
 }
 
@@ -884,6 +989,7 @@ export function beatPrompt(ctx: BeatContext): string {
       '',
     );
   }
+  lines.push(...knownLines(ctx), '');
   lines.push(...thisStep(ctx, world.hub), '');
   lines.push(`THE DECISIONS that end this step: exactly ${ctx.plan.length}, in this order. Each one is given:`);
   ctx.plan.forEach((next, i) => {

@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
   MAX_BEATS,
   beatPrompt,
+  capitalisedRuns,
   extractJson,
   heardAside,
+  knownTerms,
   narrated,
   parseBeat,
   pickJob,
@@ -349,5 +351,49 @@ describe('going to meet someone', () => {
     expect(parseBeat(reply('Tiago'), after({ who: 'Tiago’s friend' }))).toBeNull();
     expect(parseBeat(reply('Itzel'), after({ who: 'Tiago’s friend' }))?.npc.name).toBe('Itzel');
     expect(parseBeat(reply('Tiago'), after({ name: 'Tiago', who: 'the scout' }))?.npc.name).toBe('Tiago');
+  });
+});
+
+describe('how much is new at once', () => {
+  const opening: BeatContext = { ...ctx, index: 0, job: null, title: null, history: [], characters: [], plan: [ctx.plan[0], ctx.plan[0]] };
+
+  it('gives a world’s very first opening a budget of two new names or terms', () => {
+    const prompt = beatPrompt(opening);
+    expect(prompt).toContain('JUST ARRIVED IN THIS WORLD');
+    expect(prompt).toContain('at most TWO new names or terms');
+  });
+
+  it('gives a later quest’s opening a budget of three, and a later step none of its own', () => {
+    const later = beatPrompt({ ...opening, characters: ctx.characters });
+    expect(later).not.toContain('JUST ARRIVED');
+    expect(later).toContain('at most THREE');
+    expect(beatPrompt(ctx)).not.toMatch(/at most (TWO|THREE) new/);
+  });
+
+  it('tells every step what the player already knows', () => {
+    const prompt = beatPrompt({
+      ...ctx,
+      history: [{ ...ctx.history[0], situation: 'My ring. The Ferryman of Grey Ford took it, and Brana saw him.' }],
+    });
+    expect(prompt).toContain('WHAT THE PLAYER ALREADY KNOWS');
+    const known = prompt.split('WHAT THE PLAYER ALREADY KNOWS: ')[1].split('. These')[0];
+    for (const t of ['"Marta"', '"Ferryman"', '"Grey Ford"', '"Brana"']) expect(known).toContain(t);
+    expect(known).not.toContain('"My"');
+  });
+
+  it('counts capitalised runs, not words capitalised for opening a sentence', () => {
+    expect(capitalisedRuns('My ring. The Ferryman of Grey Ford took it, and Brana saw him.')).toEqual(['Ferryman', 'Grey Ford', 'Brana']);
+    expect(capitalisedRuns('„Szukaj w Rdzawych Klifach” — rzekła Mira.')).toEqual(['Rdzawych Klifach', 'Mira']);
+    expect(capitalisedRuns('I saw it. I know.')).toEqual([]);
+  });
+
+  it('keeps the known terms once each, the newest last', () => {
+    const terms = knownTerms({
+      ...ctx,
+      places: [{ name: 'Gallows Hill' } as BeatContext['places'][number]],
+      history: [{ ...ctx.history[0], consequence: 'The hunter promised her the ring.', situation: 'Ask at Gallows Hill, or ask marta.' }],
+    });
+    expect(terms.filter((t) => t.toLowerCase() === 'gallows hill')).toHaveLength(1);
+    expect(terms.at(-1)).toBe('Gallows Hill');
   });
 });

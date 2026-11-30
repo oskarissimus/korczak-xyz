@@ -19,6 +19,8 @@ import {
   parseLook,
   parseWorlds,
   partialJson,
+  plainWords,
+  worldLines,
   pickWorld,
   previewWorld,
   typicalityTarget,
@@ -216,9 +218,9 @@ describe('franchised', () => {
 
 describe('the demo', () => {
   it('cuts a stranger’s world and genesis to what the game sends', () => {
-    const w = demoWorld({ ...candidate('X'.repeat(500), 1), words: Array(20).fill('słowo') });
+    const w = demoWorld({ ...candidate('X'.repeat(500), 1), words: Array.from({ length: 20 }, (_, i) => `słowo${i}`) });
     expect(w?.name).toHaveLength(60);
-    expect(w?.words).toHaveLength(6);
+    expect(w?.words).toHaveLength(4);
     expect(demoWorld({ name: 'no player' })).toBeUndefined();
     const g = demoGenesis({ lang: 'xx', seeds: ['a'.repeat(300), 'b', 'c', 'd', 'e', 'f', 'g', 'h'], avoid: 'nope', chosen: 'yes' });
     expect(g.lang).toBe('en');
@@ -365,5 +367,22 @@ describe('the light', () => {
     expect(paletteLine(undefined)).toBe('');
     expect(paletteLine('sunny')).toMatch(/saturated/);
     expect(paletteLine('moody')).toMatch(/not muddy/);
+  });
+});
+
+describe('the world’s everyday words', () => {
+  it('takes at most four, lowercase, with no closing exclamation', () => {
+    expect(plainWords(['Skupienie!', 'Eliksir', 'na zdrowie', 'NATO', 'skupienie', 'piąte', 'szóste'])).toEqual([
+      'skupienie',
+      'eliksir',
+      'na zdrowie',
+      'NATO',
+    ]);
+  });
+
+  it('offers them as flavour, not as words every line must carry', () => {
+    const lines = worldLines({ ...demoWorld({ name: 'X', pitch: 'p', threats: 't', player: 'p', hub: 'H' } as never)!, words: ['Różdżka!'] }).join('\n');
+    expect(lines).toContain('for flavour only: różdżka');
+    expect(lines).not.toMatch(/idioms/);
   });
 });
