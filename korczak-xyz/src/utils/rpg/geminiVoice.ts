@@ -46,11 +46,17 @@ export function voiceEngineOf(stored: unknown): VoiceEngine {
 /**
  * Gemini's prebuilt voices by gender (their speech-generation guide), split by how old they sound to
  * the ear: the "youthful", "upbeat" and "bright" ones young, "mature" and "gravelly" old.
+ *
+ * **Pulcherrima is not a woman's voice, whatever the guide says** (owner, 30 Nov 2026: "Urszula got a
+ * man's voice"). Measured that day on Urszula's own line on `gemini-3.8-flash-lite-tts`: a median pitch
+ * of 129 Hz, under Charon's 139, against 154–200 Hz for every other female voice tried. It had 3 of the
+ * 24 women on everyrpg then. Its slot holds Gacrux instead, so every other character keeps the voice
+ * the name's hash gave them; the test holds the women's lists to `FEMALE_SOUNDING`.
  */
 const VOICES = {
   female: {
     young: ['Leda', 'Zephyr', 'Autonoe', 'Laomedeia'],
-    middle_aged: ['Kore', 'Aoede', 'Callirrhoe', 'Despina', 'Erinome', 'Pulcherrima', 'Vindemiatrix', 'Achernar'],
+    middle_aged: ['Kore', 'Aoede', 'Callirrhoe', 'Despina', 'Erinome', 'Gacrux', 'Vindemiatrix', 'Achernar'],
     old: ['Gacrux', 'Sulafat'],
   },
   male: {

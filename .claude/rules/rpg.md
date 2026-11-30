@@ -2679,6 +2679,13 @@ is the engine:
 - **The voice** (`geminiVoiceFor`): the hero Orus; a character one of Gemini's prebuilt voices by gender
   and age, picked by a hash of their name, so the same person always sounds the same. No designed voice,
   no warm-up (`warmVoices` returns at once), no prefetch of the voice lists.
+  **Pulcherrima is out of the women's list** (owner, 30 Nov 2026: "Urszula got a man's voice"):
+  Google lists it as female, but on Urszula's line (`rpgWorlds/wmx3n0bjq0` on korczak-rpg, `gender:
+  female`, `age: middle_aged`, voice "Female, 40s") it measured a median pitch of 129 Hz, under
+  Charon's 139, against 154–200 Hz for the eleven other female voices tried. The data was right; the
+  voice was not. It had 3 of the 24 women on everyrpg (Vrena, Kluczowa, Urszula), and no character's
+  `gender` disagreed with their voice description. Its slot in `middle_aged` holds Gacrux, so the
+  hash gives everyone else the voice they had; a test pins the women's voices to ones heard as a woman's.
 - **The answer**: the docs describe raw 16-bit PCM (`audio/L16;rate=24000`); on 27 Nov 2026 the model
   answered `audio/wav` with the header on. `clipBlob` takes either, by the bytes.
 - **Priced by tokens**: `PER_MILLION`/`PRICE_CHANGES` rows for both TTS models, the console's voice row

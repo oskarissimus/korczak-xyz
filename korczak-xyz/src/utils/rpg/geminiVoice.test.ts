@@ -41,6 +41,41 @@ describe('geminiVoiceFor', () => {
       } as never),
     );
   });
+
+  // Gemini's voices that measured as a woman's on 30 Nov 2026 (154–200 Hz median pitch), plus the
+  // five not measured that day (the key ran out of quota). Pulcherrima, at 129 Hz, is not one.
+  const FEMALE_SOUNDING = [
+    'Leda',
+    'Zephyr',
+    'Autonoe',
+    'Laomedeia',
+    'Kore',
+    'Aoede',
+    'Callirrhoe',
+    'Despina',
+    'Erinome',
+    'Vindemiatrix',
+    'Achernar',
+    'Gacrux',
+    'Sulafat',
+  ];
+
+  it('never gives a woman a voice that sounds like a man', () => {
+    for (const age of ['young', 'middle_aged', 'old', undefined]) {
+      for (let i = 0; i < 400; i++) {
+        const v = geminiVoiceFor('female', { name: `Kobieta ${i}`, gender: 'female', age } as never);
+        expect(FEMALE_SOUNDING).toContain(v);
+      }
+    }
+  });
+
+  it('gives Urszula a woman’s voice and leaves everyone else’s as it was', () => {
+    // wmx3n0bjq0 on korczak-rpg: a stern woman in her 40s, who spoke as Pulcherrima.
+    const urszula = { name: 'Urszula', gender: 'female', age: 'middle_aged' } as never;
+    expect(geminiVoiceFor('female', urszula)).toBe('Gacrux');
+    const other = { name: 'Seweryn', gender: 'female', age: 'middle_aged' } as never;
+    expect(geminiVoiceFor('female', other)).toBe('Callirrhoe');
+  });
 });
 
 describe('mannerTag', () => {
