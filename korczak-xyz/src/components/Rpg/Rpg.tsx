@@ -45,6 +45,7 @@ import {
   type Tone,
 } from '../../utils/rpg/quest';
 import { drawPersonas } from '../../utils/rpg/persona';
+import { drawInitials } from '../../utils/rpg/names';
 import { DEMO_VOICE_KEY, fetchRpgDemoStatus, type RpgDemoStatus } from '../../utils/rpg/demo';
 import { DEMO_MODELS } from '../../utils/rpg/demoLimits';
 import {
@@ -1160,6 +1161,7 @@ export default function Rpg({ lang, standalone = false }: { lang: Lang; standalo
           job,
           plan: planDecisions(index),
           personas: drawPersonas(),
+          initials: drawInitials(),
           title,
           history: steps,
           chronicle: chronicleRef.current,

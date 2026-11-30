@@ -40,6 +40,7 @@ import { classicWorld, firstObject, worldLines, type LandmarkModel, type WorldBr
 import { asAge, type VoiceAge } from './voicePick';
 import { TAGS } from './audioTags';
 import { personaWords, type Persona } from './persona';
+import { OVERUSED_NAMES, type Initials } from './names';
 import { asCraft, craftLines, type Craft } from './craft';
 import { base, languageName, type BaseLang, type Lang } from './language';
 import { CONTENT_RULES } from './contentPolicy';
@@ -294,6 +295,11 @@ export interface BeatContext {
    * returns keeps their own. Absent: the model is told no type and nobody gets one.
    */
   personas?: { npc: Persona; witness: Persona };
+  /**
+   * The first letters of a new npc's and a new witness's names (`drawInitials` in `names.ts`), drawn
+   * per beat like the personas. Absent: the model picks freely, still told the names' style.
+   */
+  initials?: Initials;
 }
 
 /*
@@ -662,6 +668,28 @@ function placeAdvice(ctx: BeatContext, mood: QuestMood): string {
   return `${ours ? 'A place this quest has already been to may be used again. ' : ''}The older places stay standing but are no part of this quest unless it truly needs one — never required. ${grow}`;
 }
 
+/**
+ * How new people are named (`names.ts`): from the world's own culture, never the generic-fantasy
+ * names models reach for, and starting with the letters the game drew.
+ */
+function nameLines(ctx: BeatContext, language: string): string[] {
+  const lines = [
+    'NAMES. A new person’s name comes from THIS world’s own culture: the names its people would really give',
+    `their children, judging by who they are, what they build and the words they use; where the world does not`,
+    `say otherwise, names that sound natural to a speaker of ${language}. Ordinary, varied, believable, like a real`,
+    'people’s names, not the generic fantasy names a storyteller reaches for. Never any of these, nor a variant',
+    `or a near-spelling of one: ${OVERUSED_NAMES.join(', ')}.`,
+  ];
+  if (ctx.initials) {
+    lines.push(
+      `Drawn by the game: a NEW npc’s given name starts with "${ctx.initials.npc}", a NEW witness’s with`,
+      `"${ctx.initials.witness}" (in a script without Latin letters, with that sound). Someone already met keeps their name.`,
+    );
+  }
+  lines.push('');
+  return lines;
+}
+
 /** Every name the world has used, living and dead, which no new character may take. */
 function takenNames(ctx: BeatContext): string[] {
   const all = [...ctx.characters.map((c) => c.name), ...(ctx.dead ?? [])];
@@ -797,6 +825,7 @@ export function beatPrompt(ctx: BeatContext): string {
       '',
     );
   }
+  lines.push(...nameLines(ctx, language));
   const taken = takenNames(ctx);
   if (taken.length) {
     lines.push(
@@ -873,7 +902,7 @@ export function beatPrompt(ctx: BeatContext): string {
     'that follows up something the witness said speaks of them in the third person ("I will find the friend Tiago',
     'spoke of.") and sets "after": "witness".',
     'A decision that sends the hero to meet someone NEW says who they are as the hero knows them ("I will find',
-    'whoever keeps the sluices.", "I will ask the old miner Elara spoke of.") and never gives them a name nobody',
+    'whoever keeps the sluices.", "I will ask the old miner the ferrywoman spoke of.") and never gives them a name nobody',
     'has said: the hero cannot know it yet. The npc may name them in the "reply", and the next step gives the name.',
     'Each decision rests on the npc’s greeting and story parts by default. A decision that only makes sense',
     'after something optional — the witness, a clue, or the answer to a "smallTalk" question — sets "after":',

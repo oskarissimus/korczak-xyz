@@ -26,6 +26,7 @@ import { tokenPrice, voiceCreditsPerChar, usdPerVoiceCredit } from './cost';
 import { demoWorld } from './genesis';
 import { parsePlace } from './place';
 import { parsePersona } from './persona';
+import { parseInitials } from './names';
 import { HEARD_MAX, parseMood, SITUATION_MAX, type BeatContext, type Meeting, type Character, type ChronicleEntry, type Job, type Lang, type StepRecord } from './quest';
 import { normLang } from './language';
 
@@ -298,6 +299,7 @@ export function demoContext(value: unknown): BeatContext {
     dead: list(r.dead, 40, (v) => text(v, 60)).filter(Boolean),
     ...(parseMood(r.mood) && { mood: parseMood(r.mood)! }),
     ...(personas(r.personas) && { personas: personas(r.personas)! }),
+    ...(parseInitials(r.initials) && { initials: parseInitials(r.initials)! }),
   };
 }
 

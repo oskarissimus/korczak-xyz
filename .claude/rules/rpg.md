@@ -524,6 +524,14 @@ the model is told** (`drawMood` in `quest.ts`, once per quest in `startQuest`, k
   `isDead` uses) *is* that person — "Takeda" next to "Ronin Takeda" is him, with his clothes and
   voice, not a second Takeda; a witness that collapses into the npc is dropped. Dead names were
   already refused (below). Two people sharing only a surname are not caught.
+- **And the names fit the world, not the model's habit** (owner, 28 Nov 2026: "why are the names so
+  often Kaelen and Elara — the model or our prompts?"). The model: the prompt asked only for "a name
+  of their own", and Gemini answers that with the same generic-fantasy names in every world
+  (`names.ts`). `nameLines` in `beatPrompt` asks for names from the world's own culture (natural in
+  the game's language unless the world says otherwise) and bans `OVERUSED_NAMES` (Elara, Kael,
+  Kaelen, Lyra, Thorne…) and their variants; `drawInitials` draws per beat, beside the personas, the
+  first letter of a new npc's and a new witness's name (`BeatContext.initials`, through the demo by
+  `parseInitials`). The one "Elara" in the prompt's own examples went too.
 - **In the console** the beat's headline says `beat 1 (comic · fresh)`, the prompt under it has the
   lines, `window.rpg.state()` has `mood` and `dead`, and Sentry Logs `rpg.quest` carry `tone`/`tie`.
   A quest from before it has no mood and is written as a grim one of its own.
