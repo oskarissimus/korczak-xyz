@@ -1047,6 +1047,13 @@ waiting line or replies open with the character's name as the subject or report 
 ("mówi, że", "says that") — the next model is asked instead. Decision labels are the hunter's
 spoken line, at most 12 words.
 
+**People speak plainly** (owner, 30 Nov 2026, over a line calling something "the afterimage of a great
+idea that was never allowed to be": "the narration can't be this complicated"). `PLAIN_SPEECH` in
+`quest.ts`, in both `beatPrompt` and `freePrompt`: everyday spoken language, short concrete sentences,
+no poetic metaphors or abstractions, with a wrong and a right example, and at most one new name or term
+of the world in a line. A stopgap in the prompt; how many new terms a quest throws at the player is
+being measured separately, and the real fix may replace it.
+
 **Every character has a personality type** (owner, 30 Oct 2026: "make the characters have a
 personality type assigned, Jung/MBTI, or an archetype too, optionally"; `utils/rpg/persona.ts`).
 One of the sixteen MBTI types, and for two in three of them one of the twelve Jungian archetypes

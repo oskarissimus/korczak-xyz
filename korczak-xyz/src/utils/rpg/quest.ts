@@ -697,6 +697,19 @@ function takenNames(ctx: BeatContext): string[] {
 }
 
 /** What the quest feels like, and so what its decisions are: a dilemma only in a grim one. */
+/**
+ * Plain speech (owner, 30 Nov 2026: a line like "the afterimage of a great idea that was never allowed to
+ * be" — nobody talks like that). A quick fix in the prompt while the real measure of new terms is worked out.
+ */
+export const PLAIN_SPEECH = [
+  'PLAIN WORDS. People talk simply and to the point, in everyday spoken language, the way a villager, a',
+  'shopkeeper or a soldier really talks: short, concrete sentences about what happened, who, where and what they',
+  'want. No poetic metaphors, no abstractions, no lofty or philosophical phrasing, no riddles. Wrong: "It is the',
+  'afterimage of a great idea that was never allowed to be." Right: "They wanted to build a bridge here. The',
+  'council stopped it." Do not bury the player in new names and terms: at most one new name or term of this world',
+  'in a line, and only when it matters; say what a thing is in plain words rather than by its invented name.',
+];
+
 const TONE_LINES: Record<Tone, string[]> = {
   grim: [
     'THIS QUEST’S TONE: grim and grey. Make the decisions real choices with a cost — mercy or coin, truth or',
@@ -915,11 +928,13 @@ export function beatPrompt(ctx: BeatContext): string {
     'sounds like it: a gruff smith in clipped half-sentences, a frightened girl who rambles and backtracks, a liar',
     'smooth and a little too eager, a proud elder who answers a question with a question. Nobody explains everything',
     'in order or puts the truth in the clearest words: they trail off (…), interrupt themselves, dodge, answer a',
-    'different question, exaggerate, lie, joke, snap, use this world’s sayings and curses. Half-sentences are fine.',
+    'different question, exaggerate, lie, joke, snap, now and then a saying or a curse. Half-sentences are fine.',
     'What matters most to them comes out sideways, and some of it only when the hero presses. The npc and the',
     'witness never sound alike. The player must still be able to follow: the facts a decision needs are said',
     'somewhere, just not tidily.',
     ...personaLines(ctx.personas),
+    '',
+    ...PLAIN_SPEECH,
     '',
     'IT IS SPOKEN DIALOGUE, read aloud by a voice actor. Every "greeting", "say", "waitingLine", every "reply" and',
     'everything the witness says is that person’s own words to the hero, in the first person ("I", "my',
