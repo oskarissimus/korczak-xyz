@@ -440,5 +440,98 @@ service cloud.firestore {
     match /users/{uid}/shopping/{itemId} {
       allow read, write: if approved() && trustedEmail() && hasShare() && callerShare().ownerUid == uid;
     }
+    // ─────────────────────────────────────────────────────────────────────────────────────────
+    // THE GIFT DRAW (/apps/gift-draw/) — the one place in this file a stranger with no account
+    // reads and writes, on purpose.
+    //
+    // An approved account creates a draw: a list of names and, one document per giver, whom that
+    // giver buys for — a single cycle drawn in the creator's browser, so nobody draws themselves and
+    // the last person can never be left holding their own name. The link goes to family who have no
+    // account here and should not need one, so every participant path below is open to
+    // `request.auth == null`, and what guards it instead is the draw id (a 20-character random
+    // Firestore id nobody can guess) plus a secret each participant mints for themselves.
+    //
+    // The assignment must stay secret from the other participants, and with no server in the path
+    // the rules alone have to keep it. How:
+    //
+    //   picks/{giver}   whom giver buys for. Nobody may ever read it — not even the owner.
+    //   taken/{giver}   public: "this name has drawn". Created once, never changed.
+    //   keys/{giver}    the participant's own secret, written in the same batch as `taken`
+    //                   (each requires the other via existsAfter), unreadable to everyone.
+    //   reveals/{key}   the participant learns their receiver by creating this document with a
+    //                   guess. It is allowed only when the id is the secret in keys/{giver} AND the
+    //                   guess equals picks/{giver}. Only the person who claimed the name knows the
+    //                   key, so only they can ask the question, and the client asks it for each
+    //                   name until one is accepted. Readable by id afterwards, which is how a
+    //                   refresh shows the same result instead of a second draw.
+    //
+    // What this does not hide: the owner's browser drew the cycle, so a creator determined to
+    // look could. That is the cost of not running a server for a family's Christmas list.
+    // ─────────────────────────────────────────────────────────────────────────────────────────
+    function giftDraw(drawId) {
+      return get(/databases/$(database)/documents/giftDraws/$(drawId)).data;
+    }
+
+    function giftGiverInRange(drawId, giver) {
+      return giver.matches('^[0-9]{1,2}$') && int(giver) < giftDraw(drawId).names.size();
+    }
+
+    match /giftDraws/{drawId} {
+      allow get: if true;
+      allow list: if approved() && resource.data.owner == request.auth.uid;
+      allow create: if approved()
+        && request.resource.data.keys().hasOnly(['owner', 'title', 'names', 'createdAt'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 80
+        && request.resource.data.names is list
+        && request.resource.data.names.size() >= 2
+        && request.resource.data.names.size() <= 50
+        && request.resource.data.createdAt == request.time;
+      allow delete: if approved() && resource.data.owner == request.auth.uid;
+
+      match /picks/{giver} {
+        // Only in the batch that creates the draw: once it exists, nobody can rewrite an assignment
+        // somebody may already have seen.
+        allow create: if approved()
+          && !exists(/databases/$(database)/documents/giftDraws/$(drawId))
+          && getAfter(/databases/$(database)/documents/giftDraws/$(drawId)).data.owner == request.auth.uid
+          && giver.matches('^[0-9]{1,2}$')
+          && int(giver) < getAfter(/databases/$(database)/documents/giftDraws/$(drawId)).data.names.size()
+          && request.resource.data.keys().hasOnly(['receiver'])
+          && request.resource.data.receiver is int
+          && request.resource.data.receiver != int(giver)
+          && request.resource.data.receiver >= 0
+          && request.resource.data.receiver < getAfter(/databases/$(database)/documents/giftDraws/$(drawId)).data.names.size();
+        allow delete: if approved() && giftDraw(drawId).owner == request.auth.uid;
+      }
+
+      match /taken/{giver} {
+        allow read: if true;
+        allow create: if giftGiverInRange(drawId, giver)
+          && request.resource.data.keys().hasOnly(['at'])
+          && request.resource.data.at == request.time
+          && existsAfter(/databases/$(database)/documents/giftDraws/$(drawId)/keys/$(giver));
+        allow delete: if approved() && giftDraw(drawId).owner == request.auth.uid;
+      }
+
+      match /keys/{giver} {
+        allow create: if giftGiverInRange(drawId, giver)
+          && request.resource.data.keys().hasOnly(['key'])
+          && request.resource.data.key is string
+          && request.resource.data.key.matches('^[A-Za-z0-9]{32,64}$')
+          && existsAfter(/databases/$(database)/documents/giftDraws/$(drawId)/taken/$(giver));
+        allow delete: if approved() && giftDraw(drawId).owner == request.auth.uid;
+      }
+
+      match /reveals/{key} {
+        allow get: if true;
+        allow create, update: if request.resource.data.keys().hasOnly(['giver', 'receiver'])
+          && request.resource.data.giver is string
+          && giftGiverInRange(drawId, request.resource.data.giver)
+          && get(/databases/$(database)/documents/giftDraws/$(drawId)/keys/$(request.resource.data.giver)).data.key == key
+          && request.resource.data.receiver == get(/databases/$(database)/documents/giftDraws/$(drawId)/picks/$(request.resource.data.giver)).data.receiver;
+      }
+    }
   }
 }

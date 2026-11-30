@@ -42,6 +42,8 @@ const NOINDEX = new Set([
   '/apps/baby-sleep/config/',
   '/apps/baby-sleep/share/',
   '/apps/shopping/share/',
+  // A gift draw's participant page: means nothing without the ?id= the organiser sends.
+  '/apps/gift-draw/draw/',
   // The RPG's model lab: a developer's bench for comparing generated people, nothing to arrive at cold.
   '/apps/rpg-models/',
 ]);

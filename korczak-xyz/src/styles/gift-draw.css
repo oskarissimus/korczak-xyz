@@ -1,0 +1,320 @@
+/* Gift draw — retro theme, like the shopping list's sheet. Used on phones at a family table as
+ * often as on a desktop, so hit areas are 44px and the names wrap into a grid at any width. */
+
+.gift-window {
+  margin-bottom: 20px;
+}
+
+.gift-content {
+  background: var(--retro-gray);
+  color: var(--retro-black);
+  padding: 16px;
+  font-family: 'VT323', monospace;
+}
+
+/* Reserves roughly what the signed-in page occupies before auth has answered. */
+.gd-loading {
+  min-height: 520px;
+}
+
+.gd-owner {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.gd-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.gd-panel + .gd-panel {
+  border-top: 2px groove var(--retro-white);
+  padding-top: 16px;
+}
+
+.gd-subhead {
+  font-family: 'VT323', monospace;
+  font-size: 1.5rem;
+  margin: 0;
+  color: var(--retro-black);
+}
+
+.gd-hint {
+  font-size: 1.1rem;
+  color: var(--retro-dark-gray);
+  margin: 0;
+}
+
+.gd-count {
+  color: var(--retro-dark-gray);
+  font-size: 1.05rem;
+  font-weight: normal;
+}
+
+.gd-error {
+  font-size: 1.1rem;
+  color: var(--retro-red);
+  margin: 0;
+  min-height: 1.4em;
+}
+
+.gd-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.gd-label {
+  font-size: 1.2rem;
+}
+
+.gd-input {
+  font-family: 'VT323', monospace;
+  font-size: 1.3rem;
+  min-height: 44px;
+  padding: 6px 8px;
+  width: 100%;
+  max-width: 480px;
+  box-sizing: border-box;
+  background: var(--retro-white);
+  color: var(--retro-black);
+  border: 2px inset var(--retro-white);
+}
+
+.gd-textarea {
+  resize: vertical;
+  line-height: 1.2;
+}
+
+.gd-action {
+  font-family: 'VT323', monospace;
+  font-size: 1.25rem;
+  min-height: 44px;
+  padding: 6px 16px;
+  background: var(--retro-gray);
+  color: var(--retro-black);
+  border: 2px outset var(--retro-white);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gd-action:active:not(:disabled) {
+  border-style: inset;
+}
+
+.gd-action:disabled {
+  color: var(--retro-dark-gray);
+  cursor: default;
+}
+
+.gd-primary {
+  font-weight: bold;
+  min-width: 160px;
+}
+
+.gd-link-btn {
+  font-family: 'VT323', monospace;
+  font-size: 1.15rem;
+  min-height: 44px;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  color: var(--retro-navy);
+  text-decoration: underline;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* --- the link box ---------------------------------------------------------- */
+
+.gd-created-lead {
+  font-size: 1.2rem;
+  margin: 0;
+}
+
+.gd-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+.gd-link-input {
+  flex: 1 1 260px;
+  font-size: 1.1rem;
+}
+
+.gd-link-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* Wide enough for both "Kopiuj link" and "Skopiowano", so the swap moves nothing. */
+.gd-copy {
+  min-width: 9.5em;
+}
+
+/* --- the organiser's list ------------------------------------------------ */
+
+.gd-draws {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+}
+
+.gd-draw {
+  border: 2px inset var(--retro-white);
+  background: var(--retro-white);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gd-draw-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 1.3rem;
+}
+
+.gd-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gd-chip {
+  font-size: 1.1rem;
+  padding: 1px 8px;
+  border: 1px solid var(--retro-dark-gray);
+  color: var(--retro-dark-gray);
+}
+
+.gd-chip--done {
+  background: var(--retro-navy);
+  border-color: var(--retro-navy);
+  color: var(--retro-white);
+}
+
+.gd-draw-actions {
+  display: flex;
+  gap: 16px;
+}
+
+/* --- the participant's page ---------------------------------------------- */
+
+.gd-join {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.gd-join-title {
+  font-family: 'VT323', monospace;
+  font-size: 2rem;
+  line-height: 1.2;
+  min-height: 1.2em;
+  margin: 0 0 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* Every state draws inside this box, so loading → names → drawing → result moves nothing above it. */
+.gd-stage {
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+}
+
+.gd-stage-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.gd-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gd-names {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.gd-name {
+  font-family: 'VT323', monospace;
+  font-size: 1.35rem;
+  min-height: 48px;
+  padding: 4px 8px;
+  background: var(--retro-gray);
+  color: var(--retro-black);
+  border: 2px outset var(--retro-white);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.gd-name--on {
+  background: var(--retro-navy);
+  color: var(--retro-white);
+  border-style: inset;
+}
+
+.gd-draw-btn {
+  align-self: center;
+  min-width: 200px;
+  font-size: 1.5rem;
+  min-height: 52px;
+}
+
+.gd-missing {
+  margin-top: 8px;
+  font-size: 1rem;
+}
+
+.gd-reel {
+  /* Full width, so a longer or shorter name changes the text and never the box. */
+  display: block;
+  width: 100%;
+  font-size: 2.4rem;
+  line-height: 1.2;
+  min-height: 1.2em;
+  color: var(--retro-navy);
+}
+
+.gd-result-lead {
+  font-size: 1.4rem;
+}
+
+.gd-result-name {
+  font-size: 2.8rem;
+  line-height: 1.2;
+  padding: 12px 24px;
+  background: var(--retro-white);
+  border: 2px inset var(--retro-white);
+  color: var(--retro-navy);
+  overflow-wrap: anywhere;
+}

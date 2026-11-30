@@ -206,6 +206,7 @@ there; they exist because most of what is in them was learnt by breaking somethi
 | `.claude/rules/audio-guide.md` | The audio guide: the map and its pins, the Go backend in `audio-guide-function/`, the sources every narration is grounded in, the keys the reader brings, what a tap costs, the iOS audio unlock, the narration language |
 | `.claude/rules/rpg.md` | The RPG at `/apps/rpg/`: quests written one beat at a time after each decision, the branching the game draws, the chronicle later quests remember, the blocks a model builds places from, `parseBeat` as the boundary, the developer console under `~` with the stream, errors, tokens and cost, the demo on the owner's keys with its dollar caps, every generated asset kept in the `-rpg` bucket and never paid for twice |
 | `.claude/rules/trucker.md` | Senior Truck Driver at `/apps/trucker/`: IT work as watching a self-driving truck, the scripted event table, the engine/renderer split, the balance the tests pin |
+| `.claude/rules/gift-draw.md` | The gift draw (Secret Santa) at `/apps/gift-draw/`: the cycle drawn at creation, participants with no account, the rules that alone keep each assignment secret |
 
 If you are working somewhere these globs do not reach and something here seems to have a reason
 behind it, read the matching file before assuming there is not one.

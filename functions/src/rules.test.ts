@@ -27,7 +27,19 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
 const emulated = Boolean(process.env.FIRESTORE_EMULATOR_HOST);
@@ -324,5 +336,145 @@ maybe('firestore.rules as deployed to the game (korczak-rpg)', () => {
     await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'users/fresh/rpgSaves/w1')));
     await assertFails(setDoc(doc(fresh(), 'admins/fresh'), {}));
     await assertFails(updateDoc(doc(as('revoked', 'revoked@example.com'), 'accounts/revoked'), { emailTrusted: true }));
+  });
+});
+
+/*
+ * The gift draw: the one path where a stranger with no account reads and writes, and where the
+ * rules alone keep an assignment secret from everybody but the giver. See the block in
+ * firestore.rules for the scheme; these are its sentences.
+ */
+maybe('firestore.rules — the gift draw', () => {
+  let env: RulesTestEnvironment;
+  const KEY_ANNA = 'a'.repeat(40);
+  const KEY_OTHER = 'b'.repeat(40);
+
+  beforeAll(async () => {
+    env = await initializeTestEnvironment({
+      projectId: 'demo-rules-gifts',
+      firestore: { rules: fs.readFileSync(RULES, 'utf8') },
+    });
+  });
+
+  afterAll(async () => {
+    await env?.cleanup();
+  });
+
+  beforeEach(async () => {
+    await env.clearFirestore();
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'accounts/owner'), account('owner@example.com'));
+      await setDoc(
+        doc(db, 'accounts/stranger'),
+        account('stranger@example.com', { approved: false, emailTrusted: false })
+      );
+    });
+  });
+
+  const owner = () => env.authenticatedContext('owner', { email: 'owner@example.com' }).firestore();
+  const stranger = () => env.authenticatedContext('stranger', { email: 'stranger@example.com' }).firestore();
+  const guest = () => env.unauthenticatedContext().firestore();
+
+  /** Anna(0) → Bartek(1) → Celina(2) → Anna. */
+  async function createDraw(db = owner(), id = 'd1', receivers = [1, 2, 0]) {
+    const batch = writeBatch(db);
+    batch.set(doc(db, `giftDraws/${id}`), {
+      owner: 'owner',
+      title: 'Wigilia',
+      names: ['Anna', 'Bartek', 'Celina'],
+      createdAt: serverTimestamp(),
+    });
+    receivers.forEach((receiver, giver) => batch.set(doc(db, `giftDraws/${id}/picks/${giver}`), { receiver }));
+    await batch.commit();
+  }
+
+  async function claim(db: ReturnType<typeof guest>, giver: number, key: string) {
+    const batch = writeBatch(db);
+    batch.set(doc(db, `giftDraws/d1/taken/${giver}`), { at: serverTimestamp() });
+    batch.set(doc(db, `giftDraws/d1/keys/${giver}`), { key });
+    await batch.commit();
+  }
+
+  it('an approved account creates a draw with its picks in one batch', async () => {
+    await assertSucceeds(createDraw());
+  });
+
+  it('a pending account cannot create one, and nobody can add picks to a draw that exists', async () => {
+    await assertFails(createDraw(stranger(), 'd2'));
+    await createDraw();
+    await assertFails(setDoc(doc(owner(), 'giftDraws/d1/picks/0'), { receiver: 2 }));
+  });
+
+  it('nobody draws themselves: a self-pick is refused', async () => {
+    await assertFails(createDraw(owner(), 'd3', [0, 2, 1]));
+  });
+
+  it('nobody, owner included, can read the picks or the keys', async () => {
+    await createDraw();
+    await claim(guest(), 0, KEY_ANNA);
+    await assertFails(getDoc(doc(owner(), 'giftDraws/d1/picks/0')));
+    await assertFails(getDocs(collection(owner(), 'giftDraws/d1/picks')));
+    await assertFails(getDoc(doc(guest(), 'giftDraws/d1/picks/0')));
+    await assertFails(getDoc(doc(guest(), 'giftDraws/d1/keys/0')));
+    await assertFails(getDoc(doc(owner(), 'giftDraws/d1/keys/0')));
+  });
+
+  it('a guest with the link reads the draw and which names are taken, but cannot list draws', async () => {
+    await createDraw();
+    await assertSucceeds(getDoc(doc(guest(), 'giftDraws/d1')));
+    await assertSucceeds(getDocs(collection(guest(), 'giftDraws/d1/taken')));
+    await assertFails(getDocs(collection(guest(), 'giftDraws')));
+    await assertSucceeds(getDocs(query(collection(owner(), 'giftDraws'), where('owner', '==', 'owner'))));
+  });
+
+  it('a name is claimed once; the second claim fails', async () => {
+    await createDraw();
+    await assertSucceeds(claim(guest(), 0, KEY_ANNA));
+    await assertFails(claim(guest(), 0, KEY_OTHER));
+    await assertFails(setDoc(doc(guest(), 'giftDraws/d1/keys/0'), { key: KEY_OTHER }));
+  });
+
+  it('taken and the key go together or not at all', async () => {
+    await createDraw();
+    await assertFails(setDoc(doc(guest(), 'giftDraws/d1/taken/1'), { at: serverTimestamp() }));
+    await assertFails(setDoc(doc(guest(), 'giftDraws/d1/keys/1'), { key: KEY_OTHER }));
+    await assertFails(claim(guest(), 7, KEY_OTHER));
+  });
+
+  it('the claimer learns their receiver by the right guess only, and can read it back', async () => {
+    await createDraw();
+    await claim(guest(), 0, KEY_ANNA);
+    const reveal = doc(guest(), `giftDraws/d1/reveals/${KEY_ANNA}`);
+    await assertFails(setDoc(reveal, { giver: '0', receiver: 2 }));
+    await assertSucceeds(setDoc(reveal, { giver: '0', receiver: 1 }));
+    await assertSucceeds(getDoc(reveal));
+    await assertSucceeds(setDoc(reveal, { giver: '0', receiver: 1 }));
+  });
+
+  it('nobody else can ask the question for a name they did not claim', async () => {
+    await createDraw();
+    await claim(guest(), 0, KEY_ANNA);
+    // Without the key, every guess for Anna fails, so the answer cannot be probed out.
+    for (const receiver of [1, 2]) {
+      await assertFails(setDoc(doc(guest(), `giftDraws/d1/reveals/${KEY_OTHER}`), { giver: '0', receiver }));
+    }
+    // An unclaimed name has no key at all.
+    await assertFails(setDoc(doc(guest(), `giftDraws/d1/reveals/${KEY_OTHER}`), { giver: '1', receiver: 2 }));
+    await assertFails(getDocs(collection(guest(), 'giftDraws/d1/reveals')));
+  });
+
+  it('only the owner deletes the draw and its parts', async () => {
+    await createDraw();
+    await claim(guest(), 0, KEY_ANNA);
+    await assertFails(deleteDoc(doc(guest(), 'giftDraws/d1')));
+    await assertFails(deleteDoc(doc(guest(), 'giftDraws/d1/taken/0')));
+    const db = owner();
+    const batch = writeBatch(db);
+    for (const sub of ['picks', 'taken', 'keys']) {
+      for (const i of [0, 1, 2]) batch.delete(doc(db, `giftDraws/d1/${sub}/${i}`));
+    }
+    batch.delete(doc(db, 'giftDraws/d1'));
+    await assertSucceeds(batch.commit());
   });
 });

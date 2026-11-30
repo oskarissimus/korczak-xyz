@@ -1,0 +1,123 @@
+/*
+ * Strings for the gift draw, kept beside the app like the shopping list's. The app's name and
+ * one-line description live in the site-wide table, because the apps index shows them.
+ */
+
+export { fill } from '../BabySleep/translations';
+
+export type Lang = 'en' | 'pl';
+
+export const translations = {
+  en: {
+    // The owner's page
+    newTitle: 'New draw',
+    titleLabel: 'Name of the draw',
+    titlePlaceholder: 'Christmas 2026',
+    namesLabel: 'Who takes part',
+    namesHint: 'One name per line. Everybody picks their own name from this list.',
+    namesPlaceholder: 'Anna\nBartek\nCelina',
+    namesCount: '{count} people',
+    create: 'Create the draw',
+    creating: 'Creating…',
+    errTooFew: 'Add at least two names.',
+    errTooMany: 'At most 50 names.',
+    errTooLong: '“{name}” is too long.',
+    errDuplicate: '“{name}” is on the list twice. Add a surname or an initial to tell them apart.',
+    errCreate: 'Could not create the draw. Check the connection and try again.',
+    created: 'Draw created. Send this link to everybody taking part:',
+    myDraws: 'Your draws',
+    loadingDraws: 'Loading…',
+    noDraws: 'No draws yet.',
+    progress: '{done} of {total} have drawn',
+    drewAlready: 'Drawn:',
+    notYet: 'Not yet:',
+    copy: 'Copy link',
+    copied: 'Copied',
+    share: 'Share',
+    open: 'Open',
+    remove: 'Delete',
+    removeConfirm: 'Delete “{title}”? The link stops working and the results are gone.',
+    errLoad: 'Could not load your draws.',
+    howItWorks:
+      'The whole draw is made the moment you create it, as one circle: nobody gets themselves and nobody is left with their own name at the end. Not even you can see who drew whom.',
+    signedOutTitle: 'Sign in to create a draw',
+    signedOutBody: 'Taking part needs no account — only the person organising the draw signs in.',
+    signIn: 'Sign in',
+    untitled: 'Gift draw',
+
+    // The participant's page
+    pickTitle: 'Who are you?',
+    pickHint: 'Choose your own name, so you cannot draw yourself.',
+    missingHint:
+      'Your name is not here? Then you have already drawn — the result is on the phone or computer you drew on.',
+    drawButton: 'Draw',
+    drawing: 'Drawing…',
+    youAre: 'You are {name}.',
+    change: 'Not you?',
+    resultLead: '{name}, you are buying a present for:',
+    resultNote: 'Keep it secret! This page will show the same name when you come back.',
+    allTaken: 'Everybody has already drawn.',
+    errNoId: 'This link is incomplete. Ask the organiser to send it again.',
+    errNotFound: 'This draw does not exist any more. Ask the organiser for a new link.',
+    errLoadDraw: 'Could not load the draw. Check the connection and try again.',
+    errTaken: 'Somebody has just chosen that name. Pick yours again.',
+    errReveal: 'Could not show the result. Try again — your name is kept for you.',
+    retry: 'Try again',
+  },
+  pl: {
+    newTitle: 'Nowe losowanie',
+    titleLabel: 'Nazwa losowania',
+    titlePlaceholder: 'Wigilia 2026',
+    namesLabel: 'Kto bierze udział',
+    namesHint: 'Jedno imię w linii. Każdy wybierze z tej listy swoje imię.',
+    namesPlaceholder: 'Anna\nBartek\nCelina',
+    namesCount: 'Osób: {count}',
+    create: 'Utwórz losowanie',
+    creating: 'Tworzę…',
+    errTooFew: 'Dodaj co najmniej dwa imiona.',
+    errTooMany: 'Najwyżej 50 imion.',
+    errTooLong: '„{name}” jest za długie.',
+    errDuplicate: '„{name}” jest na liście dwa razy. Dopisz nazwisko albo inicjał, żeby je rozróżnić.',
+    errCreate: 'Nie udało się utworzyć losowania. Sprawdź połączenie i spróbuj jeszcze raz.',
+    created: 'Losowanie gotowe. Wyślij ten link wszystkim uczestnikom:',
+    myDraws: 'Twoje losowania',
+    loadingDraws: 'Wczytuję…',
+    noDraws: 'Nie masz jeszcze żadnego losowania.',
+    progress: 'Wylosowało: {done} z {total}',
+    drewAlready: 'Już losowali:',
+    notYet: 'Jeszcze nie:',
+    copy: 'Kopiuj link',
+    copied: 'Skopiowano',
+    share: 'Udostępnij',
+    open: 'Otwórz',
+    remove: 'Usuń',
+    removeConfirm: 'Usunąć „{title}”? Link przestanie działać, a wyniki przepadną.',
+    errLoad: 'Nie udało się wczytać Twoich losowań.',
+    howItWorks:
+      'Całe losowanie powstaje w chwili utworzenia, jako jedno koło: nikt nie trafi na siebie i nikt na końcu nie zostanie z własnym imieniem. Nawet Ty nie widzisz, kto kogo wylosował.',
+    signedOutTitle: 'Zaloguj się, żeby utworzyć losowanie',
+    signedOutBody: 'Uczestnicy nie potrzebują konta — loguje się tylko organizator.',
+    signIn: 'Zaloguj się',
+    untitled: 'Losowanie prezentów',
+
+    pickTitle: 'Kim jesteś?',
+    pickHint: 'Wybierz swoje imię, żeby nie wylosować samego siebie.',
+    missingHint:
+      'Nie ma Twojego imienia? To znaczy, że już losowałeś — wynik jest na telefonie albo komputerze, na którym losowałeś.',
+    drawButton: 'Losuj',
+    drawing: 'Losuję…',
+    youAre: 'Jesteś: {name}.',
+    change: 'To nie Ty?',
+    resultLead: '{name}, kupujesz prezent dla:',
+    resultNote: 'Nikomu nie mów! Po powrocie na tę stronę zobaczysz to samo imię.',
+    allTaken: 'Wszyscy już wylosowali.',
+    errNoId: 'Ten link jest niepełny. Poproś organizatora o ponowne wysłanie.',
+    errNotFound: 'To losowanie już nie istnieje. Poproś organizatora o nowy link.',
+    errLoadDraw: 'Nie udało się wczytać losowania. Sprawdź połączenie i spróbuj jeszcze raz.',
+    errTaken: 'Ktoś przed chwilą wybrał to imię. Wybierz swoje jeszcze raz.',
+    errReveal: 'Nie udało się pokazać wyniku. Spróbuj jeszcze raz — Twoje imię jest zarezerwowane.',
+    retry: 'Spróbuj jeszcze raz',
+  },
+};
+
+export type GiftDrawText = (typeof translations)['en'];
