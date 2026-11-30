@@ -175,6 +175,19 @@ current per language); the payloads are JSON strings (see `.claude/rules/rpg.md`
 account*). Quote the fields that back the example. An example reasoned from the code alone is a
 guess, and say so if the data cannot be read.
 
+## Short links
+
+**korczak.xyz/s/{code}** is the site's own link shortener, for any app (first user: the gift draw).
+`public/_redirects` rewrites `/s/*` (a 200, the address bar keeps the short link) to the bare page
+`src/pages/link.astro`, which reads `shortLinks/{code}` with one unauthenticated Firestore REST
+`get` and `location.replace`s itself with the stored path. No server, same as everything else.
+
+To give an app short links: `useShortLink(url, uid)` (`src/hooks/useShortLink.ts`) for a signed-in,
+approved account; `shorten`/`unshorten` in `src/utils/shortLinks/store.ts` underneath. One link per
+owner and path, found again rather than minted twice. Codes are 6 characters from an alphabet with
+no 0/o/1/l/i. The target is a **path on this site only** — enforced in `firestore.rules` (the short
+links block) and again by the page — so it is never an open redirect.
+
 ## Solitaire Game
 
 The solitaire game is at `/apps/solitaire/`. A JavaScript debug interface is available at

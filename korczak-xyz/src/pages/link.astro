@@ -1,0 +1,132 @@
+---
+/**
+ * Where korczak.xyz/s/{code} lands: `public/_redirects` rewrites `/s/*` to this page (a 200, so the
+ * address bar keeps the short link), and the script reads `shortLinks/{code}` with one
+ * unauthenticated Firestore REST `get` and replaces itself with the stored path.
+ *
+ * Deliberately not Layout.astro: this page is on screen for the length of one request, and the
+ * navbar, the Firebase SDK and Sentry would be most of what it downloads. It is the site's colours
+ * and font and nothing else. `location.replace`, so Back returns to wherever the link was tapped
+ * rather than to a page that would forward again.
+ *
+ * The path is checked twice — by firestore.rules when it is written and by `isSafePath` here — so a
+ * short link can only ever land on this origin. See `src/utils/shortLinks/`.
+ */
+---
+
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, follow" />
+    <meta name="theme-color" content="#000080" />
+    <title>korczak.xyz</title>
+    <link rel="icon" href="/favicon-32x32.png" type="image/png" />
+    <link rel="preload" href="/fonts/vt323-v18-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      @font-face {
+        font-family: 'VT323';
+        font-display: swap;
+        src: url('/fonts/vt323-v18-latin.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'VT323';
+        font-display: swap;
+        src: url('/fonts/vt323-v18-latin-ext.woff2') format('woff2');
+        unicode-range: U+0100-024F;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+      }
+      body {
+        display: grid;
+        place-items: center;
+        background: #000080;
+        color: #ffff00;
+        font-family: 'VT323', monospace;
+        font-size: 1.5rem;
+        text-align: center;
+        padding: 0 16px;
+      }
+      /* One fixed box for every state, so "…" becoming a message moves nothing. */
+      .short-link {
+        min-height: 5.5em;
+        max-width: 28em;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.5em;
+      }
+      .short-link p {
+        margin: 0;
+      }
+      a {
+        color: #00ffff;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="short-link" aria-live="polite">
+      <p id="short-link-status">…</p>
+      <p id="short-link-home" hidden><a href="/">korczak.xyz</a></p>
+    </main>
+    <script>
+      import { isCode, isSafePath } from '../utils/shortLinks/code';
+
+      const apiKey = import.meta.env.PUBLIC_FIREBASE_API_KEY as string | undefined;
+      const projectId = import.meta.env.PUBLIC_FIREBASE_PROJECT_ID as string | undefined;
+      const polish = !navigator.language || navigator.language.toLowerCase().startsWith('pl');
+
+      function fail(kind: 'missing' | 'error') {
+        const status = document.getElementById('short-link-status');
+        const home = document.getElementById('short-link-home');
+        if (status) {
+          status.textContent =
+            kind === 'missing'
+              ? polish
+                ? 'Ten link nie istnieje albo został usunięty.'
+                : 'This link does not exist or was removed.'
+              : polish
+                ? 'Nie udało się otworzyć linku. Spróbuj odświeżyć stronę.'
+                : 'Could not open the link. Try reloading the page.';
+        }
+        if (home) {
+          home.hidden = false;
+          const link = home.querySelector('a');
+          if (link && polish) link.href = '/pl/';
+        }
+        document.title = polish ? 'Link nie działa | korczak.xyz' : 'Broken link | korczak.xyz';
+      }
+
+      async function follow() {
+        const match = location.pathname.match(/^\/s\/([^/]+)\/?$/);
+        const code = match ? decodeURIComponent(match[1]).toLowerCase() : '';
+        if (!isCode(code) || !apiKey || !projectId) return fail('missing');
+        const url =
+          `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}` +
+          `/databases/(default)/documents/shortLinks/${code}?key=${encodeURIComponent(apiKey)}`;
+        let res: Response;
+        try {
+          res = await fetch(url, { cache: 'no-store' });
+        } catch {
+          return fail('error');
+        }
+        if (res.status === 404) return fail('missing');
+        if (!res.ok) return fail('error');
+        const body = (await res.json().catch(() => null)) as {
+          fields?: { path?: { stringValue?: unknown } };
+        } | null;
+        const path = body?.fields?.path?.stringValue;
+        if (typeof path !== 'string' || !isSafePath(path)) return fail('missing');
+        const target = new URL(path, location.origin);
+        if (target.origin !== location.origin) return fail('missing');
+        location.replace(target.href);
+      }
+
+      void follow();
+    </script>
+  </body>
+</html>

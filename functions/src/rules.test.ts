@@ -478,3 +478,92 @@ maybe('firestore.rules — the gift draw', () => {
     await assertSucceeds(batch.commit());
   });
 });
+
+/*
+ * Short links (korczak.xyz/s/{code}): anybody follows one, only an approved account mints one, a
+ * code is never taken over, and the path can only ever be a path on this site.
+ */
+maybe('firestore.rules — short links', () => {
+  let env: RulesTestEnvironment;
+
+  beforeAll(async () => {
+    env = await initializeTestEnvironment({
+      projectId: 'demo-rules-short-links',
+      firestore: { rules: fs.readFileSync(RULES, 'utf8') },
+    });
+  });
+
+  afterAll(async () => {
+    await env?.cleanup();
+  });
+
+  beforeEach(async () => {
+    await env.clearFirestore();
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'accounts/owner'), account('owner@example.com'));
+      await setDoc(doc(db, 'accounts/other'), account('other@example.com'));
+      await setDoc(
+        doc(db, 'accounts/stranger'),
+        account('stranger@example.com', { approved: false, emailTrusted: false })
+      );
+    });
+  });
+
+  const owner = () => env.authenticatedContext('owner', { email: 'owner@example.com' }).firestore();
+  const other = () => env.authenticatedContext('other', { email: 'other@example.com' }).firestore();
+  const stranger = () => env.authenticatedContext('stranger', { email: 'stranger@example.com' }).firestore();
+  const guest = () => env.unauthenticatedContext().firestore();
+
+  const link = (path: string, by = 'owner') => ({ owner: by, path, createdAt: serverTimestamp() });
+
+  it('an approved account mints a link to a path on this site', async () => {
+    await assertSucceeds(setDoc(doc(owner(), 'shortLinks/k7mq2x'), link('/pl/apps/gift-draw/draw/?id=abc')));
+  });
+
+  it('anybody, signed in or not, follows a link by its code', async () => {
+    await setDoc(doc(owner(), 'shortLinks/k7mq2x'), link('/'));
+    await assertSucceeds(getDoc(doc(guest(), 'shortLinks/k7mq2x')));
+  });
+
+  it('nobody but the owner lists links, so the codes cannot be enumerated', async () => {
+    await setDoc(doc(owner(), 'shortLinks/k7mq2x'), link('/'));
+    await assertFails(getDocs(collection(guest(), 'shortLinks')));
+    await assertFails(getDocs(query(collection(other(), 'shortLinks'), where('owner', '==', 'owner'))));
+    await assertSucceeds(
+      getDocs(query(collection(owner(), 'shortLinks'), where('owner', '==', 'owner'), where('path', '==', '/')))
+    );
+  });
+
+  it('a guest or an unapproved account cannot mint one', async () => {
+    await assertFails(setDoc(doc(guest(), 'shortLinks/k7mq2x'), link('/', 'nobody')));
+    await assertFails(setDoc(doc(stranger(), 'shortLinks/k7mq2x'), link('/', 'stranger')));
+  });
+
+  it('a code already taken is never overwritten, not even by its owner', async () => {
+    await setDoc(doc(owner(), 'shortLinks/k7mq2x'), link('/'));
+    await assertFails(setDoc(doc(other(), 'shortLinks/k7mq2x'), link('/elsewhere/', 'other')));
+    await assertFails(setDoc(doc(owner(), 'shortLinks/k7mq2x'), link('/elsewhere/')));
+  });
+
+  it('the path can never point at another host', async () => {
+    const db = owner();
+    for (const path of ['//evil.example/', '/\\evil.example/', 'https://evil.example/', 'javascript:alert(1)', '']) {
+      await assertFails(setDoc(doc(db, 'shortLinks/k7mq2x'), link(path)));
+    }
+  });
+
+  it('a link is minted in the minter\'s own name, with a well-formed code and nothing extra', async () => {
+    const db = owner();
+    await assertFails(setDoc(doc(db, 'shortLinks/k7mq2x'), link('/', 'other')));
+    await assertFails(setDoc(doc(db, 'shortLinks/BAD!'), link('/')));
+    await assertFails(setDoc(doc(db, 'shortLinks/k7mq2x'), { ...link('/'), extra: 1 }));
+  });
+
+  it('only the owner deletes a link', async () => {
+    await setDoc(doc(owner(), 'shortLinks/k7mq2x'), link('/'));
+    await assertFails(deleteDoc(doc(other(), 'shortLinks/k7mq2x')));
+    await assertFails(deleteDoc(doc(guest(), 'shortLinks/k7mq2x')));
+    await assertSucceeds(deleteDoc(doc(owner(), 'shortLinks/k7mq2x')));
+  });
+});

@@ -533,5 +533,39 @@ service cloud.firestore {
           && request.resource.data.receiver == get(/databases/$(database)/documents/giftDraws/$(drawId)/picks/$(request.resource.data.giver)).data.receiver;
       }
     }
+
+    // ─────────────────────────────────────────────────────────────────────────────────────────
+    // SHORT LINKS (korczak.xyz/s/{code}) — the site's own link shortener, for any app.
+    //
+    // `/s/*` is rewritten to the static page `/link/`, which reads shortLinks/{code} with one
+    // unauthenticated REST `get` and replaces itself with `path`. So `get` is open to anyone, the
+    // same as anybody may follow a link — and `list` is not, so nobody can enumerate the codes.
+    //
+    // `path` is a same-origin path, and the rules hold it to that: it starts with one `/` and the
+    // next character is neither `/` nor `\` (`//evil.example` is a protocol-relative URL to
+    // another host). A short link on korczak.xyz therefore can only ever land on korczak.xyz —
+    // this is not an open redirect, and the page checks the origin again before it moves.
+    //
+    // Only approved accounts mint links; an existing code is never overwritten (no `update`), so a
+    // collision is a permission-denied the client answers by drawing another code. The owner may
+    // list and delete their own, which is how a link is found again instead of minted twice.
+    //
+    // A code is 6 characters from 31 (~887M), so a link to a capability URL (the gift draw's ?id=)
+    // is weaker than the 20-character id it points at. Enumerating it would take ~10^8 billed
+    // reads per hit, which is the trade the owner made for a link that fits in a text message.
+    // ─────────────────────────────────────────────────────────────────────────────────────────
+    match /shortLinks/{code} {
+      allow get: if true;
+      allow list: if approved() && resource.data.owner == request.auth.uid;
+      allow create: if approved()
+        && code.matches('^[a-z0-9]{4,16}$')
+        && request.resource.data.keys().hasOnly(['owner', 'path', 'createdAt'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.path is string
+        && request.resource.data.path.size() <= 1000
+        && request.resource.data.path.matches('^/([^/\\\\].*)?$')
+        && request.resource.data.createdAt == request.time;
+      allow delete: if approved() && resource.data.owner == request.auth.uid;
+    }
   }
 }
