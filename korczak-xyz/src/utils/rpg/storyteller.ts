@@ -32,7 +32,7 @@ import { freePrompt, parseFree, type FreeAnswer, type FreeContext } from './free
 import {
   askedFor,
   genesisPrompt,
-  genesisTemperature,
+  worldTemperature,
   hubSizesPrompt,
   parseHubSizes,
   parseWorlds,
@@ -825,7 +825,7 @@ export async function generateWorld(
   const run = await askChain(keys, chosen, {
     ...how,
     prompt,
-    temperature: genesisTemperature(ctx.exotic),
+    temperature: worldTemperature(ctx),
     demo: { kind: 'world', ctx },
     parse: (raw) => {
       candidates = parseWorlds(raw, ctx, now);

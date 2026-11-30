@@ -138,7 +138,7 @@ cost is the same either way; a refused key now spends ten free 403s instead of f
 The toast at a new world's first quest says the same (`buildingWorld`); a new quest in an
 old world still says the storyteller is writing.
 
-**A slider from classic to exotic** (gone from the menu since 20 Nov 2026 with *More world options*; a kept `rpg-exotic` still holds, otherwise 35) (owner, Oct 2026, a day later: "we overdid it, it is too
+**A slider from classic to exotic** (gone from the menu since 20 Nov 2026 with *More world options*; since 30 Nov 2026 a kept `rpg-exotic` is removed on load and dice worlds are always at 35, and a world the player described ignores it entirely — *A described world is exactly that world*, below) (owner, Oct 2026, a day later: "we overdid it, it is too
 exotic; a slider, typical RPG worlds on the left, the exotic ones on the right"). Under the start
 buttons, 0–100, kept in localStorage `rpg-exotic`, starting at 35 (`DEFAULT_EXOTIC`), its band said
 in words because the owner's phone is black and white. It goes in as `GenesisContext.exotic` and
@@ -164,6 +164,21 @@ them) and accepts a world with a wish and no seeds.
 Asked-for worlds also aim the candidates and the pick nearer the familiar (`typicalityTarget(e,
 true)`, 90 down to 30): the first try of hat, sand, revolver at the default slider came back as four
 strange deserts and not one western.
+
+**A described world is exactly that world** (owner, 30 Nov 2026: "the player gets the world they
+wrote, no hidden bias when they type what they want; forget the slider; no twist forced in"). "A
+school of magic like Hogwarts" at the default slider came back as *Akademia Żywego Atramentu*, an
+academy of living ink (`rpgWorlds/wmx0ezss91` on korczak-rpg, request `20261128T125653Z-4bef9495`):
+the prompt asked for "ONE unusual twist of your own", four candidates spread apart around typicality
+69 and unlike the last worlds, and the model, against the rule, wrote out its third-nearest
+candidate (62) while a gothic castle with dust spirits for owls (72) was the nearest. So whenever
+`askedFor` holds, `genesisPrompt` takes `playerLines` alone: **one world, no candidates, no
+`chosen`, no typicality to aim at, no avoid list, no slider, an explicit "add no twist"**, at
+`ASKED_TEMPERATURE` 0.9 (`worldTemperature`, used by the browser, the job and the demo). A named
+franchise is given its whole feel under invented names, and `franchised` still refuses a world that
+uses the names. The answer is `{"world": {…}}`, which `written1` and `pickWorld` already read as one
+world. The intro's sketch comes from the world's own name and pitch, a second or two later than a
+candidate's would have. Dice worlds are unchanged.
 
 **The world bible** (`WorldBible`): name, pitch, tone, tech, climate, people, architecture,
 threats, who the player is and how they are addressed, the hub settlement, a few words people use,

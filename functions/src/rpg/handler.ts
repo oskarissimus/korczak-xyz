@@ -75,7 +75,7 @@ import {
   voiceEngineOf,
   type VoiceEngine,
 } from '../../../korczak-xyz/src/utils/rpg/geminiVoice';
-import { demoGenesis, genesisPrompt, genesisTemperature } from '../../../korczak-xyz/src/utils/rpg/genesis';
+import { demoGenesis, genesisPrompt, worldTemperature } from '../../../korczak-xyz/src/utils/rpg/genesis';
 import {
   asAge,
   findVoice,
@@ -343,7 +343,7 @@ async function world(req: Request, res: Response, body: Record<string, unknown>)
   if (!model) throw new BadRequest('Unknown model');
   const ctx = demoGenesis(body.ctx);
   if (ctx.seeds.length === 0 && !ctx.wish) throw new BadRequest('No seeds');
-  await generate(req, res, model, genesisPrompt(ctx), genesisTemperature(ctx.exotic), thinkingOf(body), { id: guestIdOf(body.guest), ask: { kind: 'world' } });
+  await generate(req, res, model, genesisPrompt(ctx), worldTemperature(ctx), thinkingOf(body), { id: guestIdOf(body.guest), ask: { kind: 'world' } });
 }
 
 /** How hard the model thinks: `low` when the reader is waiting on the start (`storyteller.ts`'s `quick`). */

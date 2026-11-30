@@ -62,7 +62,7 @@ import {
   validSpend,
 } from '../../utils/rpg/devlog';
 import { outOfFunds } from '../../utils/rpg/funds';
-import { addModelSpend, clampExotic, classicWorld, DEFAULT_EXOTIC, drawLight, WISH_MAX, type GroundTexture, type LandmarkModel, type WorldBible } from '../../utils/rpg/genesis';
+import { addModelSpend, classicWorld, DEFAULT_EXOTIC, drawLight, WISH_MAX, type GroundTexture, type LandmarkModel, type WorldBible } from '../../utils/rpg/genesis';
 import { ensureGroundTexture, groundState } from '../../utils/rpg/groundTexture';
 import { coverState, ensureGroundCover, hasCover } from '../../utils/rpg/groundCover';
 import { EMPTY_LAYOUT, hubLayout } from '../../utils/rpg/hubLayout';
@@ -302,8 +302,6 @@ function clip(text: string, n: number): string {
   return text.length > n ? `${text.slice(0, n - 1)}…` : text;
 }
 
-/** The exotic slider's last position (`GenesisContext.exotic`); the slider itself is gone. */
-const EXOTIC_KEY = 'rpg-exotic';
 /**
  * Who rigs the generated people (`Rigger` in `people.ts`); ours (`skin`) unless 'meshy', 'voxel' or 'fit'; the
  * 'self' and 'pose' of before 1 Nov 2026 read as 'fit'. Absent meant Meshy until 11 Nov 2026, so nobody who
@@ -523,9 +521,9 @@ export default function Rpg({ lang, standalone = false }: { lang: Lang; standalo
   const introOnRef = useRef(true);
   introOnRef.current = introOn;
   const intro = useSyncExternalStore(subscribeIntro, introView, introView);
-  /** How exotic the next world is, 0 (a classic RPG setting) to 100 (anything at all). No control
-   *  sets it any more (the slider went with *More world options*, 20 Nov 2026); a value kept from
-   *  before still holds, otherwise the default. */
+  /** How exotic a dice world is: always the default since the slider went (20 Nov 2026), and a value
+   *  kept from before it no longer counts (owner, 30 Nov 2026: "forget the slider"). A world the
+   *  player described ignores it (`playerLines`). */
   const exoticRef = useRef(DEFAULT_EXOTIC);
   /** The description the next world is made of (the home screen's field); empty, the dice decide.
    *  Picked words went with *More world options* (20 Nov 2026), so any kept from before are dropped. */
@@ -2805,8 +2803,8 @@ export default function Rpg({ lang, standalone = false }: { lang: Lang; standalo
       const keptPainter = localStorage.getItem(PAINTER_KEY);
       setPainter(keptPainter && keptPainter in PERSON_PAINTERS ? (keptPainter as PersonPainter) : GAME_PAINTER);
       setPose(localStorage.getItem(POSE_KEY) === 'apose' ? 'apose' : DEFAULT_POSE);
-      const kept = localStorage.getItem(EXOTIC_KEY);
-      if (kept !== null) exoticRef.current = clampExotic(kept);
+      // The slider's last position, kept from before it went (30 Nov 2026), no longer counts.
+      localStorage.removeItem('rpg-exotic');
     } catch {
       /* no storage, the usual order */
     }

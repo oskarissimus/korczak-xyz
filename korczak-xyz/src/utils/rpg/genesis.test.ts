@@ -11,6 +11,8 @@ import {
   franchised,
   genesisPrompt,
   genesisTemperature,
+  worldTemperature,
+  ASKED_TEMPERATURE,
   hubSizesPrompt,
   lift,
   parseHubSizes,
@@ -55,29 +57,43 @@ describe('genesisPrompt', () => {
     for (const word of ['fungi', 'spires', 'flooded', 'sparks']) expect(prompt).toContain(`"${word}"`);
   });
 
-  it("takes the player's own words at their word, not as dice to transform", () => {
+  it("takes the player's own words at their word: one world, no candidates, no twist", () => {
     const prompt = genesisPrompt({ ...ctx, seeds: ['kapelusz', 'piasek', 'rewolwer'], chosen: true, exotic: 10 });
     expect(prompt).toContain('WORDS THE PLAYER CHOSE: "kapelusz", "piasek", "rewolwer"');
     expect(prompt).not.toContain('drawn at random by dice');
     expect(prompt).not.toContain('never literal');
-    expect(prompt).toContain('well-loved version');
     expect(prompt).toContain('names the genre at once');
-    // Aimed nearer the familiar than dice worlds at the same slider.
-    expect(prompt).toContain(`Aim them around ${typicalityTarget(10, true)}.`);
-    expect(typicalityTarget(35, true)).toBe(69);
+    expect(prompt).not.toContain('CANDIDATE');
+    expect(prompt).not.toContain('"candidates"');
+    expect(prompt).not.toContain('ALREADY BEEN');
+    expect(prompt).toContain('Add no twist');
     expect(typicalityTarget(35)).toBe(57);
-    expect(prompt).toContain('4 CANDIDATE worlds');
   });
 
-  it('makes a description the premise, with the slider for how far to take it', () => {
-    const wish = 'Miasto na grzbiecie żółwia, który od stu lat śpi';
-    const prompt = genesisPrompt({ ...ctx, seeds: [], wish, exotic: 90 });
-    expect(prompt).toContain(`---\n${wish}\n---`);
-    expect(prompt).toContain('This is the premise');
-    expect(prompt).toContain('far from its stock version');
-    expect(prompt).not.toContain('SEEDS');
-    // Dice seeds beside a wish are flavour only.
-    expect(genesisPrompt({ ...ctx, wish })).toContain('Use them only as small flavour, if at all');
+  it('makes a description the world itself, whatever the slider says', () => {
+    const wish = 'Szkoła magii jak Hogwart, zamek, sowy, cztery domy';
+    const far = genesisPrompt({ ...ctx, seeds: [], wish, exotic: 90 });
+    expect(far).toContain(`---\n${wish}\n---`);
+    expect(far).toContain('This is the world');
+    expect(far).toContain('Add no twist');
+    expect(far).not.toContain('far from its stock version');
+    expect(far).not.toContain('unusual twist of your own on top');
+    expect(far).not.toContain('SEEDS');
+    expect(far).not.toContain('CANDIDATE');
+    expect(far).toContain('{"world": {');
+    // The slider no longer moves a described world, and neither do the dice's seeds.
+    expect(genesisPrompt({ ...ctx, seeds: [], wish, exotic: 0 })).toBe(far);
+    expect(genesisPrompt({ ...ctx, wish, exotic: 90 })).toBe(far);
+    expect(worldTemperature({ ...ctx, wish })).toBe(ASKED_TEMPERATURE);
+    expect(worldTemperature(ctx)).toBe(genesisTemperature(ctx.exotic));
+  });
+
+  it('reads the one world a described genesis writes', () => {
+    const wish = 'Szkoła magii';
+    const reply = JSON.stringify({ world: candidate('Zamek Czterech Wież', 80) });
+    const worlds = parseWorlds(reply, { ...ctx, seeds: [], wish }, 1000);
+    expect(worlds.map((w) => w.name)).toEqual(['Zamek Czterech Wież']);
+    expect(pickWorld(worlds, 69)?.name).toBe('Zamek Czterech Wież');
   });
 });
 
