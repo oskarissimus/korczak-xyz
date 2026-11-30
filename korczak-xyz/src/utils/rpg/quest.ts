@@ -708,6 +708,9 @@ export const PLAIN_SPEECH = [
   'afterimage of a great idea that was never allowed to be." Right: "They wanted to build a bridge here. The',
   'council stopped it." Do not bury the player in new names and terms: at most one new name or term of this world',
   'in a line, and only when it matters; say what a thing is in plain words rather than by its invented name.',
+  'This holds for every personality and every voice. A mysterious, wise or visionary person shows it in what they',
+  'hold back, not in being hard to understand: at most one image or saying in a line, the rest plain. Asked to',
+  'explain, anyone explains in simpler words than before, never in a new riddle.',
 ];
 
 const TONE_LINES: Record<Tone, string[]> = {
@@ -954,7 +957,7 @@ export function beatPrompt(ctx: BeatContext): string {
     '  "title": string (the quest’s title),',
     '  "npc": {"name": string, "gender": "male" or "female", "age": "young", "middle_aged" or "old" (picks their voice),',
     '          "color": "#rrggbb" for their clothes,',
-    `          "voice": string (in English, to design their voice: "Native ${language}. Male or Female, <age range>. Persona: <2–5 words>. Emotion: <2–3 adjectives>." then one sentence on timbre, pace and how they talk${ctx.personas ? ' as their personality type' : ''}, never on how they sound recorded (no phone, radio, echo) and never a sound that is not their voice (no ticking, clicking, rattling); for someone already met, what you were told),`,
+    `          "voice": string (in English, to design their voice: "Native ${language}. Male or Female, <age range>. Persona: <2–5 words>. Emotion: <2–3 adjectives>." then one sentence on timbre, pace and how they talk${ctx.personas ? ' as their personality type' : ''}, never on how they sound recorded (no phone, radio, echo) and never a sound that is not their voice (no ticking, clicking, rattling); never a manner that makes them hard to follow (riddles, metaphors, speaking in hints); for someone already met, what you were told),`,
     '          "appearance": string (IN ENGLISH whatever the language above, at most 20 words: how they look, for a 3D model of',
     '                        them: build, age, clothes, hair, nothing held — "a stooped old woman in a patched green wool dress and',
     '                        leather apron, grey braid"; for someone already met, what you were told),',

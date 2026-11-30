@@ -38,7 +38,7 @@ const MBTI_MANNER: Record<Mbti, string> = {
   INTP: 'detached and curious; thinks aloud, qualifies everything, gets lost in how a thing works, forgets the feelings in the room',
   ENTJ: 'commanding and blunt; takes charge, sets terms, talks of results and costs, treats the hero as a resource to deploy',
   ENTP: 'quick and argumentative; plays devil’s advocate, jumps between ideas, teases, enjoys a clever angle more than the truth',
-  INFJ: 'quiet and perceptive; speaks of meaning and of people’s hidden motives, guarded about themselves, sudden flashes of conviction',
+  INFJ: 'quiet and perceptive; notices what people really want and says it plainly, guarded about themselves, sudden flashes of conviction',
   INFP: 'gentle and idealistic; hesitant, speaks from the heart, hurt by cruelty, stubborn about what they believe is right',
   ENFJ: 'warm and persuasive; reads the hero, appeals to their better nature, speaks for others, a little too eager to guide',
   ENFP: 'enthusiastic and scattered; rambles with feeling, leaps to possibilities, warm, easily distracted, wears every mood openly',
@@ -64,7 +64,7 @@ const ARCHETYPE_DRIVE: Record<Archetype, string> = {
   creator: 'the Creator: wants to make something lasting, proud of their craft, perfectionist, touchy about their work',
   jester: 'the Jester: wants to enjoy the moment, jokes to dodge pain, irreverent, says the true thing as a joke',
   sage: 'the Sage: wants to understand, measured, quotes what they know, may hide behind knowledge instead of acting',
-  magician: 'the Magician: wants to change how things are, visionary, speaks in hints, a manipulator if it suits them',
+  magician: 'the Magician: wants to change how things are, visionary, keeps some of what they know back, a manipulator if it suits them',
   ruler: 'the Ruler: wants control and order, responsible, authoritative, fears chaos and losing their place',
 };
 

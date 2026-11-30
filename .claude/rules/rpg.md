@@ -1052,7 +1052,12 @@ idea that was never allowed to be": "the narration can't be this complicated"). 
 `quest.ts`, in both `beatPrompt` and `freePrompt`: everyday spoken language, short concrete sentences,
 no poetic metaphors or abstractions, with a wrong and a right example, and at most one new name or term
 of the world in a line. A stopgap in the prompt; how many new terms a quest throws at the player is
-being measured separately, and the real fix may replace it.
+being measured separately, and the real fix may replace it. The same evening Seweryn (`rpgSaves/wmx3n0bjq0` on korczak-rpg,
+beat 2) answered "czyli taki duch?" with "powidokiem wielkiej idei, której nie pozwolono zaistnieć" and
+each plainer question with a denser riddle. His type was INFJ "speaks of meaning" with the Magician's "speaks
+in hints", and the model wrote his voice as "speaking as if reading between unseen lines". So the two manners
+lost those words, the voice field forbids a manner that is hard to follow, and `PLAIN_SPEECH` says a
+mysterious person shows it in what they hold back, one image at most, and explains more simply when asked.
 
 **Every character has a personality type** (owner, 30 Oct 2026: "make the characters have a
 personality type assigned, Jung/MBTI, or an archetype too, optionally"; `utils/rpg/persona.ts`).
