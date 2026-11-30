@@ -98,7 +98,7 @@
   align-items: baseline;
   gap: 6px;
   padding: 3px 6px;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 /* One width for every marker, so five labels start on the same column whatever their glyph. */
@@ -168,7 +168,7 @@
 .slp-head-count {
   margin: 0;
   font-size: 1rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -202,7 +202,7 @@
   border: 2px inset var(--retro-white);
   background: var(--retro-gray);
   font-size: 1rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .slp-sync::before {
@@ -214,7 +214,7 @@
 }
 
 .slp-sync-syncing {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 /* Not a failure of the app: the settings are still in this browser and everything works. Amber
@@ -234,7 +234,7 @@
 .slp-save-loading,
 .slp-save-idle,
 .slp-save-off {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .slp-save-error {
@@ -347,7 +347,7 @@
 .slp-hint,
 .slp-note {
   font-size: 1rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   margin: 0;
 }
 
@@ -398,7 +398,7 @@
 .slp-input:disabled,
 .slp-textarea:disabled {
   background: #d8d8d8;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .slp-key {
@@ -426,7 +426,7 @@
   align-items: center;
   gap: 6px;
   font-size: 1.05rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .slp-check input {
@@ -441,7 +441,7 @@
   display: flex;
   justify-content: space-between;
   font-size: 0.95rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 /* Two settings side by side where they are read together — scenes and length, model and voice.
@@ -467,7 +467,7 @@
   margin-left: 6px;
   border: 1px solid var(--retro-dark-gray);
   background: #d8d8d8;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .slp-chip-on {
@@ -520,7 +520,7 @@
 
 .slp-primary:disabled,
 .retro-btn:disabled {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   cursor: not-allowed;
   box-shadow: none;
 }
@@ -546,7 +546,7 @@
 }
 
 .slp-back:disabled {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   cursor: not-allowed;
 }
 
@@ -557,7 +557,7 @@
   background: #d8d8d8;
   padding: 20px 12px;
   text-align: center;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   margin: 0;
 }
 
@@ -639,7 +639,7 @@
   margin: 0;
   padding: 6px 10px;
   font-size: 1.05rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -652,7 +652,7 @@
   padding: 10px;
   background: transparent;
   border: 2px dashed var(--retro-dark-gray);
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   cursor: pointer;
 }
 
@@ -670,7 +670,7 @@
 
 .slp-token-grid dt {
   font-size: 0.95rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .slp-token-grid dd {
@@ -752,7 +752,7 @@
   padding: 0 6px;
   border: 1px solid var(--retro-dark-gray);
   background: #d8d8d8;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .slp-status-generating {
@@ -960,7 +960,7 @@
 
 .slp-menubar-name {
   font-size: 1rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   padding-right: 6px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1053,7 +1053,7 @@
    be scanned down the names cannot have one row three lines tall. */
 .slp-project-topic {
   margin: 4px 0 0;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

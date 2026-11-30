@@ -41,7 +41,7 @@
 .fb-split {
   font-family: 'VT323', monospace;
   font-size: 1.1rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   margin: -8px 0 0;
 }
 

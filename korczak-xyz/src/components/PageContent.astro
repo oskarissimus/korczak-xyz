@@ -1,9 +1,15 @@
 ---
 interface Props {
   title: string;
+  /**
+   * `app` draws the window as an app's panel face — gray, black ink, no rainbow title — for the
+   * pages that are forms rather than reading (sign-in, account, admin). See .claude/rules/style.md.
+   */
+  face?: 'page' | 'app';
 }
 
-const { title } = Astro.props;
+const { title, face = 'page' } = Astro.props;
+const app = face === 'app';
 ---
 
 <div class="window page-window">
@@ -15,8 +21,8 @@ const { title } = Astro.props;
       <div class="title-btn close-btn"></div>
     </div>
   </div>
-  <div class="window-content">
-    <h1 class="page-title rainbow-text">* {title} *</h1>
+  <div class:list={['window-content', { 'app-face': app }]}>
+    <h1 class:list={['page-title', { 'rainbow-text': !app, 'page-title--app': app }]}>{app ? title : `* ${title} *`}</h1>
     <main class="page-main">
       <slot />
     </main>
@@ -33,6 +39,10 @@ const { title } = Astro.props;
     margin-bottom: 25px;
     padding-bottom: 15px;
     border-bottom: 2px dashed var(--retro-cyan);
+  }
+
+  .page-title--app {
+    border-bottom: 2px groove var(--retro-white);
   }
 
   .page-main {

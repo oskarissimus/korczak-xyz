@@ -314,7 +314,7 @@
   font-size: 1.05rem;
   /* The sleep log's own hint colour: this sits on .baby-sleep-content's grey, not on the
      teal a plain page would give it. */
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   flex: 1;
   min-width: 240px;
   margin: 0;

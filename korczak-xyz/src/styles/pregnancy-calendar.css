@@ -163,7 +163,7 @@
 
 .exam-toggle {
   font-size: 0.8rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .exam-main {
@@ -184,7 +184,7 @@
   flex-wrap: wrap;
   gap: 4px 12px;
   font-size: 0.95rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .exam-date {

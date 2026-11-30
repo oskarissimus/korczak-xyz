@@ -331,7 +331,7 @@
   font-family: 'VT323', monospace;
   font-size: 1.7rem;
   line-height: 1.7;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   margin: 0;
   white-space: pre-wrap;
   word-break: break-word;
@@ -1318,7 +1318,7 @@
    claim, and it would be wrong as often as not — and dimmed, so it does not read as a measurement
    in the green the real value is printed in. */
 .typing-skeleton .typing-stat-value {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 /* No stand-in rule for the sync slot: it carries its own fixed height (--sync-cell-h), so the
@@ -1529,7 +1529,7 @@
 }
 
 .typing-conflict-facts dt {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .typing-conflict-facts dd {

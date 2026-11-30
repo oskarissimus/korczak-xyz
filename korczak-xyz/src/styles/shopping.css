@@ -45,14 +45,14 @@
 }
 
 .sl-count {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   font-size: 1.05rem;
 }
 
 .sl-hint,
 .sl-note {
   font-size: 1.05rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   margin: 0;
 }
 
@@ -116,7 +116,7 @@
 
 .sl-field-label {
   font-size: 1.05rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .sl-input {
@@ -246,7 +246,7 @@
 
 .sl-item-note {
   font-size: 1.1rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   white-space: nowrap;
 }
 
@@ -266,7 +266,7 @@
 
 .sl-item-by {
   font-size: 1rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 /* A Win95 button as a tick box. `appearance: none` is what lets a real <input> look like this.
@@ -366,7 +366,7 @@
 }
 
 .sl-action:disabled {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   cursor: default;
 }
 
@@ -401,7 +401,7 @@
 }
 
 .sl-sync--quiet {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .sl-sync--ok {
@@ -474,7 +474,7 @@
 
 .sl-share-since {
   font-size: 1rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   margin-right: auto;
 }
 
@@ -484,7 +484,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .sl-big.sl-skel {

@@ -20,7 +20,7 @@ const t = useTranslations(lang);
         <div class="title-btn close-btn"></div>
       </div>
     </div>
-    <div class="window-content typing-content">
+    <div class="window-content app-face typing-content">
       <TypingTabs lang={lang} active="progress" />
       <TypingStats client:only="react" lang={lang}>
         <StatsSkeleton slot="fallback" lang={lang} />

@@ -20,7 +20,7 @@ const t = useTranslations(lang);
         <div class="title-btn close-btn"></div>
       </div>
     </div>
-    <div class="window-content transit-content">
+    <div class="window-content app-face transit-content">
       <TransitTabs lang={lang} active="raw" />
       <TransitRaw client:only="react" lang={lang}>
         <TransitRawSkeleton slot="fallback" lang={lang} />

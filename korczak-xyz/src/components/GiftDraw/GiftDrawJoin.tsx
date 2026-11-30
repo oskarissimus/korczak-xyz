@@ -21,6 +21,7 @@ import {
   type GiftDraw,
   type SavedClaim,
 } from '../../utils/giftDraw/store';
+import SlotReel, { Confetti } from './SlotReel';
 import { fill, translations, type Lang } from './translations';
 
 interface Props {
@@ -31,11 +32,8 @@ type Phase =
   | { kind: 'loading' }
   | { kind: 'error'; message: string; retry: boolean }
   | { kind: 'pick' }
-  | { kind: 'drawing' }
-  | { kind: 'result'; giver: number; receiver: number };
-
-/** How long the names shuffle before the answer lands — long enough to feel like a draw. */
-const SHUFFLE_MS = 1600;
+  | { kind: 'drawing'; giver: number; receiver: number | null }
+  | { kind: 'result'; giver: number; receiver: number; fresh: boolean };
 
 export default function GiftDrawJoin({ lang }: Props) {
   const t = translations[lang];
@@ -45,7 +43,6 @@ export default function GiftDrawJoin({ lang }: Props) {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   const [chosen, setChosen] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [shuffleName, setShuffleName] = useState('');
   const claimRef = useRef<SavedClaim | null>(null);
 
   const load = async () => {
@@ -71,7 +68,7 @@ export default function GiftDrawJoin({ lang }: Props) {
       if (saved && saved.giver < loaded.draw.names.length) {
         claimRef.current = saved;
         if (typeof saved.receiver === 'number') {
-          setPhase({ kind: 'result', giver: saved.giver, receiver: saved.receiver });
+          setPhase({ kind: 'result', giver: saved.giver, receiver: saved.receiver, fresh: false });
         } else {
           // Claimed on an earlier visit, answer never arrived: ask again, no new draw.
           await finish(saved, loaded.draw, false);
@@ -93,38 +90,28 @@ export default function GiftDrawJoin({ lang }: Props) {
   const finish = async (claim: SavedClaim, current: GiftDraw, animate: boolean) => {
     const db = getDb();
     if (!db) return;
-    setPhase({ kind: 'drawing' });
-    const started = Date.now();
-    let timer: number | undefined;
-    if (animate) {
-      const others = current.names.filter((_, i) => i !== claim.giver);
-      let k = 0;
-      timer = window.setInterval(() => {
-        setShuffleName(others[k++ % others.length]);
-      }, 90);
-    }
+    if (animate) setPhase({ kind: 'drawing', giver: claim.giver, receiver: null });
+    else setPhase({ kind: 'loading' });
     try {
       const receiver = await reveal(db, id, claim, current.names.length);
-      if (animate) {
-        const left = SHUFFLE_MS - (Date.now() - started);
-        if (left > 0) await new Promise((r) => window.setTimeout(r, left));
-      }
       log.info('giftDraw.revealed', { count: current.names.length });
-      setPhase({ kind: 'result', giver: claim.giver, receiver });
+      // Animated: hand the answer to the reel, which lands on it and then calls `landed`.
+      if (animate) setPhase({ kind: 'drawing', giver: claim.giver, receiver });
+      else setPhase({ kind: 'result', giver: claim.giver, receiver, fresh: false });
     } catch (e) {
       log.error('giftDraw.reveal.fail', describeError(e));
       setPhase({ kind: 'error', message: t.errReveal, retry: true });
-    } finally {
-      if (timer !== undefined) window.clearInterval(timer);
     }
   };
+
+  const landed = () =>
+    setPhase((p) => (p.kind === 'drawing' && p.receiver !== null ? { kind: 'result', giver: p.giver, receiver: p.receiver, fresh: true } : p));
 
   const drawNow = async () => {
     const db = getDb();
     if (!db || !draw || chosen === null) return;
     setNotice(null);
-    setPhase({ kind: 'drawing' });
-    setShuffleName(draw.names.find((_, i) => i !== chosen) ?? '');
+    setPhase({ kind: 'drawing', giver: chosen, receiver: null });
     try {
       const claim = await claimName(db, id, chosen);
       claimRef.current = claim;
@@ -172,21 +159,32 @@ export default function GiftDrawJoin({ lang }: Props) {
         </div>
       );
       break;
-    case 'drawing':
+    case 'drawing': {
+      const others = draw ? draw.names.filter((_, i) => i !== phase.giver) : [];
       stage = (
         <div className="gd-stage-center" aria-live="polite" aria-busy="true">
-          <span className="gd-hint">{t.drawing}</span>
-          <span className="gd-reel">{shuffleName || ' '}</span>
+          <span className="gd-result-lead">{t.drawing}</span>
+          <SlotReel
+            names={others}
+            target={phase.receiver === null ? null : (draw?.names[phase.receiver] ?? '')}
+            onLanded={landed}
+          />
+          {/* Same height as the note under the result, so the reel does not jump when it lands. */}
+          <span className="gd-hint">{'\u00a0'}</span>
         </div>
       );
       break;
+    }
     case 'result': {
       const giverName = draw?.names[phase.giver] ?? '';
       const receiverName = draw?.names[phase.receiver] ?? '';
       stage = (
         <div className="gd-stage-center gd-result" aria-live="polite">
+          {phase.fresh && <Confetti />}
           <span className="gd-result-lead">{fill(t.resultLead, { name: giverName })}</span>
-          <span className="gd-result-name">🎁 {receiverName}</span>
+          <span className={phase.fresh ? 'gd-result-name gd-result-name--pop' : 'gd-result-name'}>
+            <span className="gd-result-gift">🎁</span> {receiverName}
+          </span>
           <span className="gd-hint">{t.resultNote}</span>
         </div>
       );

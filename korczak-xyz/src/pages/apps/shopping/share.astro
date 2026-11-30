@@ -20,7 +20,7 @@ const t = useTranslations(lang);
         <div class="title-btn close-btn"></div>
       </div>
     </div>
-    <div class="window-content shopping-content">
+    <div class="window-content app-face shopping-content">
       <ShoppingTabs lang={lang} active="share" />
       <ShoppingShare client:only="react" lang={lang}>
         <ShoppingShareSkeleton slot="fallback" lang={lang} />

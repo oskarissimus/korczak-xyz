@@ -194,7 +194,7 @@
   margin: 6px 0 0;
   padding: 0;
   font-size: 1rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .srs-legend li {
@@ -276,6 +276,6 @@
 .srs-empty {
   font-family: 'VT323', monospace;
   font-size: 1.1rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   margin: 0;
 }

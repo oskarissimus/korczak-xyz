@@ -44,17 +44,18 @@
 
 .gd-hint {
   font-size: 1.1rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   margin: 0;
 }
 
 .gd-count {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   font-size: 1.05rem;
   font-weight: normal;
 }
 
 .gd-error {
+  font-weight: bold;
   font-size: 1.1rem;
   color: var(--retro-red);
   margin: 0;
@@ -110,7 +111,7 @@
 }
 
 .gd-action:disabled {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   cursor: default;
 }
 
@@ -204,7 +205,7 @@
   font-size: 1.1rem;
   padding: 1px 8px;
   border: 1px solid var(--retro-dark-gray);
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .gd-chip--done {
@@ -227,6 +228,7 @@
 
 .gd-join-title {
   font-family: 'VT323', monospace;
+  color: var(--retro-navy);
   font-size: 2rem;
   line-height: 1.2;
   min-height: 1.2em;
@@ -237,6 +239,8 @@
 
 /* Every state draws inside this box, so loading → names → drawing → result moves nothing above it. */
 .gd-stage {
+  position: relative;
+  overflow: hidden;
   min-height: 420px;
   display: flex;
   flex-direction: column;
@@ -295,14 +299,131 @@
   font-size: 1rem;
 }
 
-.gd-reel {
-  /* Full width, so a longer or shorter name changes the text and never the box. */
-  display: block;
-  width: 100%;
-  font-size: 2.4rem;
-  line-height: 1.2;
-  min-height: 1.2em;
+/* --- the reel ----------------------------------------------------------- */
+
+.gd-slot {
+  position: relative;
+  width: min(100%, 360px);
+  overflow: hidden;
+  background: var(--retro-white);
+  border: 3px inset var(--retro-white);
+  box-shadow: inset 0 0 0 2px var(--retro-dark-gray);
+}
+
+/* Fade the rows above and below the pick, so the eye goes to the middle. */
+.gd-slot::before,
+.gd-slot::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 64px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.gd-slot::before {
+  top: 0;
+  background: linear-gradient(var(--retro-white), rgba(255, 255, 255, 0.35));
+}
+
+.gd-slot::after {
+  bottom: 0;
+  background: linear-gradient(rgba(255, 255, 255, 0.35), var(--retro-white));
+}
+
+.gd-slot-strip {
+  will-change: transform;
+}
+
+.gd-slot-strip--spin {
+  animation: gd-spin var(--gd-loop-ms) linear infinite;
+}
+
+@keyframes gd-spin {
+  from { transform: translateY(0); }
+  to { transform: translateY(var(--gd-loop)); }
+}
+
+.gd-slot-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.2rem;
+  color: var(--retro-black);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 8px;
+}
+
+.gd-slot-row--target {
   color: var(--retro-navy);
+}
+
+/* The pay line: the middle row, framed. */
+.gd-slot-window {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 3px solid var(--retro-red);
+  border-bottom: 3px solid var(--retro-red);
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* --- the reveal ---------------------------------------------------------- */
+
+.gd-confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.gd-confetti-piece {
+  position: absolute;
+  top: -16px;
+  opacity: 0;
+  animation-name: gd-fall;
+  animation-timing-function: cubic-bezier(0.3, 0.1, 0.7, 1);
+  animation-fill-mode: forwards;
+}
+
+@keyframes gd-fall {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0deg); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--gd-drift), 460px) rotate(var(--gd-spin)); }
+}
+
+.gd-result-name--pop {
+  animation: gd-pop 650ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.gd-result-name--pop .gd-result-gift {
+  display: inline-block;
+  animation: gd-wiggle 900ms ease-in-out 400ms 2;
+}
+
+@keyframes gd-pop {
+  0% { transform: scale(0.3); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes gd-wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-14deg); }
+  40% { transform: rotate(12deg); }
+  60% { transform: rotate(-8deg); }
+  80% { transform: rotate(5deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gd-result-name--pop,
+  .gd-result-name--pop .gd-result-gift {
+    animation: none;
+  }
 }
 
 .gd-result-lead {

@@ -747,7 +747,7 @@ html.ag-full .audio-guide-window {
   padding: 0 6px;
   border: 1px solid var(--retro-dark-gray);
   background: #d8d8d8;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .ag-key-chip-on {

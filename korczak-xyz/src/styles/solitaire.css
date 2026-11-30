@@ -42,7 +42,7 @@
 }
 
 .stat-label {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .stat-value {
@@ -718,7 +718,7 @@
 
 .solvability-analyzing {
   background: var(--retro-white);
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .solvability-analyzing .solvability-text {

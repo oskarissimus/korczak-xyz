@@ -207,6 +207,7 @@ there; they exist because most of what is in them was learnt by breaking somethi
 | `.claude/rules/rpg.md` | The RPG at `/apps/rpg/`: quests written one beat at a time after each decision, the branching the game draws, the chronicle later quests remember, the blocks a model builds places from, `parseBeat` as the boundary, the developer console under `~` with the stream, errors, tokens and cost, the demo on the owner's keys with its dollar caps, every generated asset kept in the `-rpg` bucket and never paid for twice |
 | `.claude/rules/trucker.md` | Senior Truck Driver at `/apps/trucker/`: IT work as watching a self-driving truck, the scripted event table, the engine/renderer split, the balance the tests pin |
 | `.claude/rules/gift-draw.md` | The gift draw (Secret Santa) at `/apps/gift-draw/`: the cycle drawn at creation, participants with no account, the rules that alone keep each assignment secret |
+| `.claude/rules/style.md` | The style guide for every UI change: app windows on the gray panel face via `app-face`, the muted-ink token, contrast minimums, and why an app's own background rule loses in production |
 
 If you are working somewhere these globs do not reach and something here seems to have a reason
 behind it, read the matching file before assuming there is not one.
@@ -255,6 +256,15 @@ a check on every UI change, not something to wait to be told about:
   keep drawing the same boxes as the island.
 - **In a review, say so.** A diff that adds UI shown conditionally on async state is reviewed for
   layout shift as for any other bug, and the fix is the reserved space, not a delay or a fade.
+
+## App windows are gray, and text contrasts (style guide)
+
+The owner has had to point this out more than once too (30 Nov 2026: the gift draw shipped as pale
+text on teal). An app's window uses the Win95 panel face — gray background, black ink — by putting
+`app-face` on its `.window-content` (or `<PageContent face="app">`); secondary text uses
+`--retro-ink-muted`, never `--retro-dark-gray`, which is a bevel shade at 2:1. Check the result from
+a production build, where stylesheet order differs from dev. The full rules are in
+`.claude/rules/style.md`.
 
 ## Localization (i18n)
 

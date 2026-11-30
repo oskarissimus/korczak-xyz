@@ -20,7 +20,7 @@ const t = useTranslations(lang);
         <div class="title-btn close-btn"></div>
       </div>
     </div>
-    <div class="window-content events-content">
+    <div class="window-content app-face events-content">
       <EventsTabs lang={lang} active="alerts" />
       <EventsAlerts client:only="react" lang={lang}>
         <EventsAlertsSkeleton slot="fallback" lang={lang} />

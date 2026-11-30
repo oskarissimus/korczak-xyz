@@ -23,7 +23,7 @@ const library = await songLibrary();
         <div class="title-btn close-btn"></div>
       </div>
     </div>
-    <div class="window-content flashcards-content">
+    <div class="window-content app-face flashcards-content">
       <FlashcardsTabs lang={lang} active="chords" />
       <TransposeStats client:only="react" lang={lang} library={library} />
     </div>

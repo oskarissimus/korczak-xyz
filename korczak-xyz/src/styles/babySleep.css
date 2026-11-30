@@ -40,7 +40,7 @@
 .bs-hint,
 .bs-note {
   font-size: 1.05rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   margin: 0;
 }
 
@@ -80,7 +80,7 @@
 }
 
 .bs-live-since {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .bs-live-timer {
@@ -231,7 +231,7 @@
 }
 
 .bs-routine-label {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .bs-routine-value {
@@ -239,7 +239,7 @@
 }
 
 .bs-routine-none {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 /* The row that is only a way in for one more nap routine: no label and no value.
@@ -321,7 +321,7 @@
 
 .bs-field-label {
   font-size: 1.05rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   padding: 0;
 }
 
@@ -414,7 +414,7 @@
 .bs-split-of {
   margin: 0;
   font-size: 1.05rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .bs-form-actions {
@@ -545,7 +545,7 @@
   flex: 0 1 auto;
   min-width: 0;
   font-size: 1rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 /* An entry the stats will not count. It stays visible and editable — the point is that the page says
@@ -556,7 +556,7 @@
 
 .bs-entry--suspect .bs-entry-dur {
   text-decoration: line-through;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 /* --- tiles ---------------------------------------------------------------- */
@@ -599,7 +599,7 @@
 
 .bs-tile-of {
   font-size: 0.95rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   min-height: 1em;
 }
 
@@ -856,7 +856,7 @@
 }
 
 .bs-legend-value {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 /* Inline in the history list, where it names the kind rather than a chart series. */
@@ -881,7 +881,7 @@
 }
 
 .bs-sync--quiet {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .bs-sync--ok {
@@ -962,7 +962,7 @@ span.bs-share-input {
 
 .bs-share-since {
   font-size: 1rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 /* The sign-in and retry buttons are anchors and buttons wearing the same class, so the anchor needs
@@ -981,7 +981,7 @@ a.bs-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .bs-big.bs-skel {
@@ -1010,7 +1010,7 @@ a.bs-action {
 }
 
 .bs-temp-unit {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 /* Confirmation of a write that produced no other visible change — the fields keep the values they
@@ -1141,7 +1141,7 @@ a.bs-action {
 
 .bs-climate-window {
   min-width: 5em;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 /* The verdict is what the row is *for*, so it is the one field that carries a colour. A night with
@@ -1149,7 +1149,7 @@ a.bs-action {
    about. */
 .bs-climate-verdict {
   flex: 1 1 6em;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .bs-climate-row--cold .bs-climate-verdict {

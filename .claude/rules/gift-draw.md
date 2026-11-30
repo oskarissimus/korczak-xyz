@@ -32,5 +32,7 @@ names are gone from the list), presses *Losuj* and sees whom they buy for.
 - What it does not hide: the creator's browser drew the cycle, so a creator who went digging could
   learn it. The owner's page never shows it.
 - Every participant state draws inside `.gd-stage` (fixed min-height), so loading, the names, the
-  shuffle and the result never move the heading.
+  reel and the result never move the heading. The reel (`SlotReel.tsx`) spins while the answer is
+  asked for, then slows and lands on it; confetti and the pop are transforms in an absolutely
+  positioned layer, so none of it is layout. Reduced motion skips both.
 - `functions/src/rules.test.ts` has the contract (*the gift draw*); it runs before every rules deploy.

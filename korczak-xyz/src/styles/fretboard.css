@@ -30,7 +30,7 @@
 .fb-hint {
   font-family: 'VT323', monospace;
   font-size: 1.1rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   margin: 0;
 }
 
@@ -69,12 +69,12 @@
 
 .fb-tile-of {
   font-size: 1rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .fb-tile-label {
   font-size: 0.95rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   text-align: center;
 }
 
@@ -151,7 +151,7 @@
 .fb-btn:disabled,
 .fb-btn:disabled:hover {
   background: var(--retro-gray);
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   cursor: default;
 }
 
@@ -181,7 +181,7 @@
 }
 
 .fb-next-due {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 /* --- the card ------------------------------------------------------------ */
@@ -191,7 +191,7 @@
   align-items: center;
   gap: 14px;
   font-size: 1.05rem;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .fb-session-bar .fb-btn {
@@ -535,7 +535,7 @@
 }
 
 .fb-time {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   margin-left: auto;
 }
 
@@ -559,7 +559,7 @@
 }
 
 .fb-missed-count {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 /* --- settings ------------------------------------------------------------ */
@@ -640,7 +640,7 @@
 }
 
 .fb-sync--quiet {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .fb-sync--ok {
@@ -685,7 +685,7 @@
 .fb-table thead th {
   background: var(--retro-gray);
   font-weight: normal;
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   border-bottom: 2px solid var(--retro-dark-gray);
 }
 

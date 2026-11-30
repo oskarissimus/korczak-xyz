@@ -10,7 +10,7 @@ const t = useTranslations(lang);
 ---
 
 <Layout title={`${t('auth.account')} | korczak.xyz`} lang={lang}>
-  <PageContent title={t('auth.account')}>
+  <PageContent title={t('auth.account')} face="app">
     <Account client:only="react" lang={lang} />
   </PageContent>
 </Layout>

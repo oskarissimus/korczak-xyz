@@ -232,6 +232,9 @@ const recoveryStrings = {
     --retro-magenta: #ff00ff;
     --retro-gray: #c0c0c0;
     --retro-dark-gray: #808080;
+    /* Secondary text on the gray panel face. --retro-dark-gray is a bevel shade, not an ink:
+       #808080 on #c0c0c0 is 2:1 and reads as disabled. This is 6.4:1. See .claude/rules/style.md. */
+    --retro-ink-muted: #404040;
     --retro-white: #ffffff;
     --retro-black: #000000;
     --retro-green: #00ff00;
@@ -395,7 +398,17 @@ const recoveryStrings = {
     color: var(--retro-white);
   }
 
-  /* Links */
+  /*
+   * An app's window: the Win95 panel face, gray with black ink (.claude/rules/style.md). Two classes, so it wins
+   * over the teal above whatever order the bundler emits the stylesheets in — a page's own
+   * `.foo-content { background: gray }` has the same specificity as `.window-content`, and on
+   * 30 Nov 2026 the production bundle put the layout's rule second and the gift draw shipped teal.
+   */
+  .window-content.app-face {
+    background: var(--retro-gray);
+    color: var(--retro-black);
+  }
+
   a {
     color: var(--retro-cyan);
     text-decoration: underline;
@@ -582,6 +595,32 @@ const recoveryStrings = {
     color: var(--retro-green);
   }
 
+  /* The site's headings and links are colours for teal (yellow, cyan); on the panel face they
+     vanish. Placed after the bare `h1`/`a` rules on purpose; :where() keeps these at the specificity of the bare `h1`/`a` rules, so any class an
+     app gives its own heading or link still wins. */
+  :where(.app-face) h1,
+  :where(.app-face) h2,
+  :where(.app-face) h3,
+  :where(.app-face) h4,
+  :where(.app-face) h5,
+  :where(.app-face) h6 {
+    color: var(--retro-black);
+    text-shadow: none;
+  }
+
+  :where(.app-face) a {
+    color: var(--retro-navy);
+  }
+
+  :where(.app-face) a:visited {
+    color: #800080;
+  }
+
+  :where(.app-face) a:hover {
+    color: var(--retro-red);
+  }
+
+  /* Links */
   /* Paragraphs */
   p {
     margin-bottom: 15px;

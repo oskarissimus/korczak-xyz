@@ -26,7 +26,7 @@ const songs = (await getCollection('songs', ({ data }) => data.published && data
 ---
 
 <Layout title={`${t('auth.accounts')} | korczak.xyz`} lang={lang}>
-  <PageContent title={t('auth.accounts')}>
+  <PageContent title={t('auth.accounts')} face="app">
     <AdminAccounts client:only="react" lang={lang} />
     <AdminDemo client:only="react" lang={lang} />
     <AdminVideos client:only="react" lang={lang} songs={songs} />

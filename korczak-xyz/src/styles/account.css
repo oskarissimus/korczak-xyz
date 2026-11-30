@@ -60,7 +60,7 @@
 }
 
 .acct-dim {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
   margin: 0;
 }
 
@@ -131,7 +131,7 @@
 }
 
 .acct-numbers dt {
-  color: var(--retro-dark-gray);
+  color: var(--retro-ink-muted);
 }
 
 .acct-numbers dd {
@@ -164,11 +164,15 @@
   }
 }
 
-/* On the window's teal, outside a card: light text, as the rest of the page content has. */
+/* Outside a card, on the window's panel face (PageContent face="app"): black ink, muted for the
+   dim lines. It was white-on-teal until the account page moved to the gray face (.claude/rules/style.md). */
 .acct > .acct-dim,
-.acct-section > .acct-dim,
+.acct-section > .acct-dim {
+  color: var(--retro-ink-muted);
+}
+
 .acct-heading {
-  color: var(--retro-white);
+  color: var(--retro-black);
 }
 
 /* Inside the gray cards the page's own link and heading colours are built for teal and vanish on
