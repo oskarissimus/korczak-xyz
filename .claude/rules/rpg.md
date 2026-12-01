@@ -581,6 +581,10 @@ player an interviewer. So:
   `.rpg-bubble` over the canvas, spoken in their voice when there is one and no dialogue is open) and
   forgotten once they are talked to. A clue has a `remark`: when the senses light up (Q), the hero
   mutters it about the nearest clue not yet examined, within 24 m, once (`remarkRef` in `Rpg.tsx`).
+  **Never over the intro** (owner, 1 Dec 2026: a bark during the intro cut it off and it hung until
+  *Graj*): speaking a line stops the shared player, and the intro waited for a clip that never ended. So
+  while `intro.on` the scene is `setQuiet` (no bark is used up, no bubble shown) and `asideRef` speaks
+  nothing; a bark not yet said waits for the intro to end.
 - **A gesture in round brackets** — "(wipes the soot off his hands) Gone." — shown before the line in
   italics (`gestures` in `audioTags.ts`, `.rpg-gesture`), never spoken, at most one a line. An old save's
   non-tag stage directions now show the same way.
