@@ -520,12 +520,14 @@ heard again; 30 % of the first step's came from the world's `words`, ~17 % from 
 
 - **A budget for the opening** (`noveltyBudget` in `quest.ts`, in `thisStep`'s opening branch). A world's
   very first quest (no chronicle, nobody met): at most **two** new names or terms in the whole step
-  besides the npc and the hub, each explained in the sentence it is first said, everything else by its
+  besides the npc and the hub, each explained in the sentence it is first said (since 1 Dec 2026: understood from the
+  situation, never defined in an aside — *A conversation, not a briefing*), everything else by its
   plain everyday word, the greeting bringing in nothing but the npc. A later quest's opening: three.
 - **What the player already knows** (`knownTerms`, `knownLines`): every beat lists the world's name, the
   hub, the places and people met, the dead, and every capitalised run in what this quest's steps and the
   chronicle say (`capitalisedRuns`; a word that only opens a sentence does not count), newest last, 40 at
-  most. Anything else is new: at most one in a line, explained when first said. Worked out in the prompt
+  most. Anything else is new: at most one in a line, explained when first said (since 1 Dec 2026: understood from
+  what happens). Worked out in the prompt
   from the context it already has, so the demo needs nothing new. A guess, not a kept glossary: a
   lowercase term is not caught.
 - **The world's `words` are flavour, not a vocabulary** (`plainWords` in `genesis.ts`): genesis asks for at
@@ -539,6 +541,64 @@ heard again; 30 % of the first step's came from the world's `words`, ~17 % from 
 Measured the same day on ten production worlds, the opening on `FAST_MODEL` at low thinking, old prompt
 against new: capitalised new names and terms in the whole step 6.5 → 2.6 (an npc's inflected name still
 counts there), in the greeting 1.1 → 0.5, the address in the greeting 10 of 10 → 2 of 10.
+
+## A conversation, not a briefing
+
+Owner, 1 Dec 2026, over Felicjan's opening (`rpgSaves/wmx4cxx1y0` on korczak-rpg: a greeting of
+"Stanąłeś na mojej drodze, nowicjuszu…" said again as the waiting line, three story parts behind "Co
+się stało?"-type asks, a witness talk labelled "Felicjan mówi o ucieczce Iskrzyka."): "too packed with
+information — the story is pushed at the player instead of flowing". The research and the Witcher-style
+rewrite are a Claude Doc in the thread *Pokaż dialog z Felicjanem*; its *Co zmienić w grze* is what
+this is. Two of the causes were our own prompt: the rule that every new name is explained in the
+sentence it is first said (which produced "the sluice, the gate that holds the river back, is open"
+everywhere), and a story told "as the hero asks — what happened, what they saw…", which made the
+player an interviewer. So:
+
+- **No definitions in passing.** `knownLines` and `noveltyBudget` keep the 30 Nov budget (two new
+  names in a world's first opening, three later) but a new name now comes in only when the scene needs
+  it and is understood from what happens around it, with a wrong and a right example. The greeting
+  brings in nothing new, not even the npc's name.
+- **One thing at a time** (`ONE_THING`, in `beatPrompt` and `freePrompt`): one new piece of information
+  a line, lengths that vary (two words, then three sentences), no appositive asides, no "usually",
+  "however", and no "energy"/"magic" without a thing you could see or touch.
+- **The greeting is at most 8 words and of a drawn kind** (`GREETING_KINDS`, `greetingKind`): busy,
+  mistaken, relief, grumble, question, argument, wary, warning, from the beat's seed, index and the
+  npc's initial, so the demo needs nothing new. Told only to "react to the moment", Flash opened 14
+  openings of 18 with a warning ("Uważaj na…"); with an example per kind it copied the examples
+  ("Potrafisz odróżnić…" three times); so the kinds carry no example and the stock openings are named
+  as forbidden.
+- **The hero is not an interviewer**: every `ask` and small-talk label is the hero reacting with an
+  attitude (pressing, doubting, bargaining, joking, accusing, comforting), generic asks are forbidden by
+  name. The hero has no fixed persona: the attitudes vary within a step (the question of a fixed hero,
+  Geralt-style, was left open).
+- **The npc hides something** (`Beat.hides`, English, never shown): planned before the lines, it comes
+  out only through a clue's reply, the witness or pressing. `freePrompt` gets it for the step's npc, so a
+  typed line can press it out. In the console under the 🎭 line (🤐).
+- **Character in behaviour**, not epithets: no name-calling or lecturing in the greeting, nobody
+  describing themselves.
+- **The world speaks first.** The greeting or the first part points at something there. A witness has a
+  `bark`, said over their head the first time the hero comes within 11 m (`setBark`, `say`, the
+  `.rpg-bubble` over the canvas, spoken in their voice when there is one and no dialogue is open) and
+  forgotten once they are talked to. A clue has a `remark`: when the senses light up (Q), the hero
+  mutters it about the nearest clue not yet examined, within 24 m, once (`remarkRef` in `Rpg.tsx`).
+- **A gesture in round brackets** — "(wipes the soot off his hands) Gone." — shown before the line in
+  italics (`gestures` in `audioTags.ts`, `.rpg-gesture`), never spoken, at most one a line. An old save's
+  non-tag stage directions now show the same way.
+- **An npc at their station keeps working through the talk** (`talkingAtWork`, `workWhileTalking` in
+  `RpgScene.ts`): only their routine is ticked while the world holds; when the work would end they turn
+  to the hero and talk. The prompt asks for a `craft` for a step's npc whenever one fits.
+- **Small fixes.** A step with no job gets an empty `waitingLine` instead of a copy of the greeting; a
+  job's waiting line is asked to be short and never the greeting. A witness talk `label` is what the
+  hero says to the witness, never a description of the talk.
+- **No editor pass** (point 8 of the doc, a cheap model rewriting the beat): not done, since every
+  opening would wait one more request; the numbers below did not call for it.
+
+Measured on the nine Polish production worlds of `korczak-rpg`, two openings each, `FAST_MODEL` at low
+thinking, the old prompt against the new one (17 and 18 parsed): greetings 17.7 → 6.1 words (over 8
+words: 17 of 17 → 0); npc lines 19.5 → 13.0 words, the shortest tenth 14 → 6 words, spread (CV) 0.21 →
+0.31; clauses a line 4.3 → 3.0; lines defining a word in an aside 8.1 % → 0–2.4 %; generic asks
+48 % → 2–13 % (the regex counts any "dlaczego"); asks that are a bare question 89 % → 30–44 %; capitalised
+new terms a step 1.06 → 0.5; a `hides` in every beat, a gesture in about one line in ten.
 
 ## A quest is its own story, in a tone of its own
 
@@ -1002,7 +1062,8 @@ says why under the field and keeps the text. **Not on the demo or without a key*
 function writes beats and worlds only, so the field is not shown there. Number keys and `~` are
 ignored while the field has focus.
 
-**A story is told, not summarised** (owner, Oct 2026: the lines "sounded like a condensed
+**A story is told, not summarised** (since 1 Dec 2026 the asks are the hero's reactions, not an
+interviewer's questions: *A conversation, not a briefing*, above) (owner, Oct 2026: the lines "sounded like a condensed
 narrative, not a person telling their story or asking for something"; depth should come from
 parts, from examining things, from other people). A beat's `story` is 2–4 parts, each a question
 the hunter asks and 1–3 spoken sentences back, and the prompt asks for a real person: an opening
@@ -2854,7 +2915,8 @@ were. **Flash has no audio tags**: it read "Kaszel" out as a word, and the dialo
 brackets. Only v3 and v4 act a tag, and they are told in English. `utils/rpg/audioTags.ts` now:
 
 - The prompt offers a fixed list of English tags in square brackets (`TAGS`: `[coughs]`, `[sighs]`,
-  `[whispers]`…), one or two a line, nothing in round brackets; the `voice` it writes may not
+  `[whispers]`…), one or two a line, and round brackets only for one short gesture (since 1 Dec 2026,
+  *A conversation, not a briefing*: shown in italics by `gestures`, never spoken); the `voice` it writes may not
   describe sounds that are not the voice (Mirabella's "clicking tongue sound between sentences" is
   where her "(Kliknięcie językiem)" came from).
 - `directions` splits a line. A known tag, or an old save's Polish one by `ALIASES`, is **spoken**

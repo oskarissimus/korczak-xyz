@@ -5,6 +5,8 @@ import {
   beatPrompt,
   capitalisedRuns,
   extractJson,
+  greetingKind,
+  GREETING_KINDS,
   heardAside,
   knownTerms,
   narrated,
@@ -166,6 +168,30 @@ describe('parseBeat', () => {
     expect(opening).toMatchObject({ title: 'Something else', place: null, job: null });
   });
 
+  it('keeps what the npc hides, the hero’s remark on a clue and the witness’s passing line', () => {
+    const reply = {
+      ...good,
+      hides: 'He sold the ring himself.',
+      clues: [{ ...good.clues[0], remark: 'Fresh ink. Someone was here today.' }],
+      witness: { ...good.witness, bark: 'Again that hunter…' },
+    };
+    const beat = parseBeat(JSON.stringify(reply), ctx);
+    expect(beat?.hides).toBe('He sold the ring himself.');
+    expect(beat?.clues[0].remark).toBe('Fresh ink. Someone was here today.');
+    expect(beat?.witness?.bark).toBe('Again that hunter…');
+    // A beat from before has none of them, and plays as before.
+    const old = parseBeat(JSON.stringify(good), ctx);
+    expect(old?.hides).toBeUndefined();
+    expect(old?.clues[0].remark).toBeUndefined();
+    expect(old?.witness?.bark).toBeUndefined();
+  });
+
+  it('does not fill a step without a job with the greeting as its waiting line', () => {
+    const { waitingLine: _, ...rest } = good;
+    expect(parseBeat(JSON.stringify(rest), { ...ctx, index: 0, job: null, title: null })?.waitingLine).toBe('');
+    expect(parseBeat(JSON.stringify(rest), ctx)?.waitingLine).toBe('You came.');
+  });
+
   it('survives a raw line break inside a string', () => {
     const broken = JSON.stringify(good).replace('Marta sold it.', 'Marta\nsold it.');
     expect(parseBeat(broken, ctx)?.story[1].say).toBe('The ring was never lost. Marta sold it.');
@@ -185,6 +211,27 @@ describe('beatPrompt', () => {
     expect(prompt).toContain('1. leads on to a step of gathering 2 things');
     expect(prompt).toContain('2. ENDS the quest');
     expect(prompt).toContain('The hero decided (said to Marta): "I will find it."');
+  });
+
+  it('asks for a short greeting, a hero with attitude and an npc with a secret, and defines nothing in passing', () => {
+    const prompt = beatPrompt({ ...ctx, index: 0, job: null, title: null, history: [] });
+    expect(prompt).toContain('AT MOST 8 WORDS');
+    expect(prompt).toContain('THE HERO IS NOT AN INTERVIEWER');
+    expect(prompt).toContain('"hides"');
+    expect(prompt).toContain('"bark"');
+    expect(prompt).toContain('"remark"');
+    expect(prompt).toContain('ONE THING AT A TIME');
+    // The rule that made every new name come with a definition is gone.
+    expect(prompt).not.toContain('explained in the same sentence');
+    expect(prompt).not.toContain('say plainly what it is in the same sentence');
+  });
+
+  it('draws the greeting’s kind, the same for the same beat and spread over all of them', () => {
+    const kinds = new Set<string>();
+    for (const seed of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']) for (const npc of 'ABCDEFGHKLMNPRSTW') kinds.add(greetingKind({ seed, index: 0, initials: { npc, witness: 'Z' } }));
+    expect(kinds.size).toBe(Object.keys(GREETING_KINDS).length);
+    expect(greetingKind(ctx)).toBe(greetingKind({ ...ctx }));
+    expect(beatPrompt(ctx)).toContain(GREETING_KINDS[greetingKind(ctx)]);
   });
 
   it('is written in the world it is given, and in no franchise', () => {

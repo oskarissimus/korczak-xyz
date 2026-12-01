@@ -329,6 +329,12 @@
   line-height: 1.5;
 }
 
+/* A gesture that goes with the line ("wipes the soot off his hands"): shown, never spoken. */
+:root:root .rpg-gesture {
+  font-style: italic;
+  color: var(--d-ink-dim);
+}
+
 :root:root .rpg-dialogue-choices button {
   position: relative;
   padding: 5px 8px;

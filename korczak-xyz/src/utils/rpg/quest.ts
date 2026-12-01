@@ -172,6 +172,11 @@ export interface Clue {
   name: string;
   /** What the hunter notices, in their own words. */
   text: string;
+  /**
+   * What the hero mutters on seeing it from a few steps off, under the senses (owner, 1 Dec 2026: "the world
+   * speaks first"). Absent in beats from before it.
+   */
+  remark?: string;
   /** The hunter's question about it, offered once it has been examined. */
   ask: string;
   reply: string;
@@ -189,6 +194,8 @@ export interface Clue {
 export interface Witness {
   npc: Character;
   greeting: string;
+  /** Said to nobody as the hero walks past, over their head, before any talk. Absent in beats from before it. */
+  bark?: string;
   talk: DialogueOption[];
 }
 
@@ -215,8 +222,14 @@ export interface Beat {
   /** Things to examine at the place, each opening a question for the character. */
   clues: Clue[];
   witness: Witness | null;
-  /** Said if talked to before the job is done. */
+  /** Said if talked to before the job is done; empty when the beat has no job. */
   waitingLine: string;
+  /**
+   * What the npc will not volunteer and what brings it out, in English, for the storyteller only (owner, 1 Dec
+   * 2026: an npc with a secret is a person, one who answers every question in order is a briefing). Planned
+   * before the lines, handed to the typed-line prompt. Absent in beats from before it.
+   */
+  hides?: string;
   /** Talk that changes nothing: lore, a rumour, a joke. */
   smallTalk: DialogueOption[];
   decisions: Decision[];
@@ -707,10 +720,25 @@ export const PLAIN_SPEECH = [
   'want. No poetic metaphors, no abstractions, no lofty or philosophical phrasing, no riddles. Wrong: "It is the',
   'afterimage of a great idea that was never allowed to be." Right: "They wanted to build a bridge here. The',
   'council stopped it." Do not bury the player in new names and terms: at most one new name or term of this world',
-  'in a line, and only when it matters; say what a thing is in plain words rather than by its invented name.',
+  'in a line, and only when it matters; call a thing by its plain word rather than by an invented name.',
   'This holds for every personality and every voice. A mysterious, wise or visionary person shows it in what they',
   'hold back, not in being hard to understand: at most one image or saying in a line, the rest plain. Asked to',
   'explain, anyone explains in simpler words than before, never in a new riddle.',
+];
+
+/**
+ * How a line is built (owner, 1 Dec 2026, over Felicjan's opening: "too packed with information — the story
+ * is pushed at the player instead of flowing"). Measured on production openings before it: every greeting
+ * over 8 words (17.7 on average), lines of one size (19 words ± 21 %), four clauses a line, 8 % of lines
+ * defining a word in an aside. Shared with `freePrompt`.
+ */
+export const ONE_THING = [
+  'ONE THING AT A TIME. Each line carries ONE new piece of information, no more; the next comes when the hero',
+  'reacts. Vary the length the way people do: some lines are two or three words ("Not here. Inside."), some',
+  'two or three sentences, never every line the same size. No asides that define a word in passing (", the',
+  'gate that holds the river back,", "Brana, our ferrywoman,"): a new name or thing is understood from what is',
+  'happening around it, or explained only when the hero asks. No filler like "usually", "however", "you see",',
+  'and never "energy", "power" or "magic" without a concrete thing you could see, hear or touch.',
 ];
 
 const TONE_LINES: Record<Tone, string[]> = {
@@ -826,15 +854,15 @@ function noveltyBudget(ctx: BeatContext, hub: string): string[] {
       `In the WHOLE step (title, objective, greeting, story, small talk, clues, witness and decisions together) bring in`,
       `at most TWO new names or terms of this world besides the npc's own name and ${hub}. Call everything else by its`,
       'plain everyday word ("the well", "the old mine", "the night guard", "the sickness"), never by an invented name.',
-      'Each of the two is explained in the same sentence it is first said. The greeting brings in nothing new but the',
-      'npc themselves. The aim is curiosity: one strange detail the player wants to ask about, not a lesson about the',
-      'world. Leave the rest of the world for later steps and later quests.',
+      'Each of the two comes in only when the scene needs it and is understood from the situation, never defined in an',
+      'aside. The greeting brings in nothing new, not even the npc’s name. The aim is curiosity: one strange detail the',
+      'player wants to ask about, not a lesson about the world. Leave the rest of the world for later steps and quests.',
     ];
   }
   return [
     'This is the first conversation of a new quest: keep it easy to follow. In the whole step bring in at most THREE',
-    'new names or terms the player has not heard yet, each explained in the same sentence it is first said; call',
-    'everything else by its plain everyday word. The greeting brings in nothing new but the npc themselves.',
+    'new names or terms the player has not heard yet, each understood from the situation rather than defined in an',
+    'aside; call everything else by its plain everyday word. The greeting brings in nothing new.',
   ];
 }
 
@@ -905,10 +933,37 @@ function knownLines(ctx: BeatContext): string[] {
   const terms = knownTerms(ctx);
   return [
     `WHAT THE PLAYER ALREADY KNOWS: ${list(terms)}. These may be used freely. Any other name or term of this world`,
-    'is NEW to the player: at most one new one in a line, never two in one sentence, and the first time it is said,',
-    'say plainly what it is in the same sentence ("Brana, our ferrywoman, saw it", "the sluice, the gate that holds',
-    'the river back, is open"). A thing that can be said in plain everyday words needs no name of its own.',
+    'is NEW to the player: bring one in only when the scene needs it, at most one in a line, and let it be understood',
+    'from what is happening, never defined in an aside. Wrong: "Brana, our ferrywoman, saw it." Right: "Ask Brana.',
+    'She takes people across every morning." Wrong: "The sluice, the gate that holds the river back, is open."',
+    'Right: "Someone opened the sluice. The whole field is under water." A thing that can be said in plain everyday',
+    'words needs no name of its own.',
   ];
+}
+
+/**
+ * What kind of thing the npc's first line is. Left to choose, the model opened 14 openings of 18 with a
+ * warning ("Uważaj na…", "Nie stój tak…", measured 1 Dec 2026 on production worlds) once the greeting was
+ * told to react to the moment — so, like the jobs and the mood, the game draws it and the model is told.
+ */
+export const GREETING_KINDS = {
+  busy: 'caught mid-work, they talk to the work or to themselves, not yet to the hero.',
+  mistaken: 'they take the hero for someone they were waiting for, or say who they expected instead.',
+  relief: 'plain relief that anyone at all has come.',
+  grumble: 'a complaint about something right there: the weather, a thing that broke, the day they are having.',
+  question: 'a blunt question to the hero about something in front of them, before any hello.',
+  argument: 'the tail of a quarrel with someone else, then they notice the hero.',
+  wary: 'wary and low-voiced: who saw the hero come, or why they are here.',
+  warning: 'a real warning about something dangerous right there.',
+} as const;
+export type GreetingKind = keyof typeof GREETING_KINDS;
+
+/** The greeting's kind for a beat: drawn from the beat's own seed and number, so the demo needs nothing new. */
+export function greetingKind(ctx: Pick<BeatContext, 'seed' | 'index' | 'initials'>): GreetingKind {
+  const kinds = Object.keys(GREETING_KINDS) as GreetingKind[];
+  let h = 2166136261;
+  for (const ch of `${ctx.seed}|${ctx.index}|${ctx.initials?.npc ?? ''}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  return kinds[h % kinds.length];
 }
 
 /** The prompt for one beat. Everything the model may choose, and everything it may not, is in it. */
@@ -1001,12 +1056,30 @@ export function beatPrompt(ctx: BeatContext): string {
   });
   lines.push(...TONE_LINES[mood.tone], 'Never two decisions that are two ways of saying the same thing.', '');
   lines.push(
-    'HOW IT IS TOLD. This is a conversation with a real person, not a briefing. Nobody pours out the whole story',
-    'and the stakes in their first breath: the npc opens with a line or two the way a real person would (a plea,',
-    'suspicion, fear, a reaction to the hero at the door), and the story comes out in 2 to 4 parts as the hero',
-    'asks — what happened, what they saw, what they are afraid of or ashamed of, and only at the end what they want.',
-    'Let them hesitate, hold something back, contradict themselves, get one detail wrong. Concrete details',
-    '(a name, a smell, the time of night), not abstractions. Each part is 1 to 3 spoken sentences.',
+    'HOW IT IS TOLD. This is a conversation with a real person, not a briefing, and the hero walked into the middle',
+    'of their day. The "greeting" is AT MOST 8 WORDS and reacts to what is happening right now: the hero walking up,',
+    'the work in their hands, the thing lying at their feet, the weather. It introduces nobody and explains nothing.',
+    'Wrong: "You stand in my way, novice. I am Felicjan, keeper of the archive, and the fire spirit has fled."',
+    `THIS GREETING'S KIND is drawn by the game, like the decisions: ${GREETING_KINDS[greetingKind(ctx)]} Find words`,
+    'that only this person, in this place, would say. Not a warning ("Watch out", "Careful", "Mind the…", "Don’t',
+    'stand there") unless the kind says so, and none of the stock openings "Finally", "Thank the gods", "Third time',
+    'today", "Can you…?".',
+    'The story then comes out in 2 to 4 parts, a little at a time, and what they want',
+    'comes last. Let them hesitate, dodge, contradict themselves, get one detail wrong. Concrete details (a smell,',
+    'the time of night, a broken thing), not abstractions.',
+    'THE HERO IS NOT AN INTERVIEWER. Every "ask" is the hero REACTING to what was just said, with an attitude, in',
+    'their own voice: pressing, doubting, bargaining, joking, accusing, comforting, impatient. Never a generic',
+    'prompt to go on: no "What happened?", "What did you see?", "What do you want?", "Tell me more.", "What is',
+    'wrong?", "How does it look?" and no such words in other languages. Wrong: "What happened?" Right: "Three nights',
+    'and you only come to me now?", "And who pays for my boots?", "You are shaking. Was it you?" The hero is no',
+    'fixed persona: across the step their lines take different attitudes, so the player hears choices of tone.',
+    'THE NPC HIDES SOMETHING. Decide it first ("hides"): one thing they know and will not volunteer (their own part',
+    'in it, a debt, who they really suspect, what they took). Their story steps around it; it comes out only through',
+    'a clue’s "reply", the witness, or a later story part when the hero presses. Never confessed in the greeting.',
+    'THE WORLD SPEAKS FIRST. The greeting or the first part points at something right there — one of the clues, the',
+    'damage, the work in their hands — so the player looks around before being told. A gesture may go in round',
+    'brackets, short and in the language above, at most one in a line: "(wipes the soot off his hands) Gone. Like',
+    'that." It is shown, never read aloud. When the npc has a "craft", they keep working while they talk.',
     'More of the truth is found, not told: 1 or 2 "clues" are things lying at the place the hero can examine',
     '(claw marks, a torn shawl, a letter, fresh digging), and each one lets the hero ask the npc about it — and',
     'the npc then admits something they did not say. A "witness" may stand there too: someone else with their own',
@@ -1041,20 +1114,27 @@ export function beatPrompt(ctx: BeatContext): string {
     'What matters most to them comes out sideways, and some of it only when the hero presses. The npc and the',
     'witness never sound alike. The player must still be able to follow: the facts a decision needs are said',
     'somewhere, just not tidily.',
+    'Character shows in BEHAVIOUR, not in epithets: what they do while talking, what they refuse to look at, how they',
+    'take the hero’s pushback. Nobody calls the hero names or lectures them in the greeting ("novice", "stranger",',
+    '"you stand in my way"), and nobody describes themselves ("I am a simple man", "as a scholar I…").',
     ...personaLines(ctx.personas),
     '',
     ...PLAIN_SPEECH,
     '',
+    ...ONE_THING,
+    '',
     'IT IS SPOKEN DIALOGUE, read aloud by a voice actor. Every "greeting", "say", "waitingLine", every "reply" and',
     'everything the witness says is that person’s own words to the hero, in the first person ("I", "my',
-    'daughter"), addressing them as "you". Never narration, never stage directions, never the speaker in the third',
+    'daughter"), addressing them as "you". Never narration, no stage directions but one short gesture, never the speaker in the third',
     'person, never "she says that…". Wrong: "Helena weeps and says her daughter-in-law hanged herself."',
     'Right: "My Hania… she hanged herself. On the old willow, by the graves." A sound the voice actor makes',
     `goes in as an audio tag, in English and square brackets whatever the language above, only one of: ${TAG_LIST}`,
-    '— at most one or two in a line, where it matters ("[coughs] The dust… it is everywhere."). No other tags,',
-    'nothing in round brackets, no gestures or sounds of anything else. A clue’s "text" is the',
-    'hero’s own eye, first person ("Claw marks, and too high for a wolf.").',
-    'Every "label" and "ask" is the hero’s own spoken line, short: at most 12 words, one sentence.',
+    '— at most one or two in a line, where it matters ("[coughs] The dust… it is everywhere."). No other square',
+    'tags; round brackets only for the one short gesture above, never a sound or a description of the voice. A',
+    'clue’s "text" is the hero’s own eye, first person ("Claw marks, and too high for a wolf.").',
+    'Every "label" and "ask" is the hero’s own spoken line, short: at most 12 words, one sentence. That holds for the',
+    'witness’s "talk" too: its "label" is what the hero says to the witness ("And you just watched?"), never a',
+    'description of the talk ("Felicjan speaks of the escape.").',
     `Write everything the player reads in ${language}. Keep each line under 280 characters.`,
     `Make it original${mood.tone === 'grim' ? ', with a twist or a hint of moral greyness' : ''}. Inspiration: ${ctx.seed}.`,
     '',
@@ -1069,7 +1149,8 @@ export function beatPrompt(ctx: BeatContext): string {
     '                        leather apron, grey braid"; for someone already met, what you were told),',
     `          "craft": one of ${craftLines()}, or null — a workplace the game builds beside them and a tool they work`,
     '                   with; only for someone whose trade is plainly one of these and who would be at work where they',
-    '                   stand. Most people have none and just walk about: leave it null unless it fits. For someone',
+    '                   stand. Most people have none and just walk about; but the npc of a step is best met in the',
+    '                   middle of their work, so give them one whenever one fits who they are. For someone',
     '                   already met, what you were told},',
     ctx.job ? '  "place": {...} or {"name": string}' + (ctx.job.kind === 'talk' ? ' or "village",' : ',') : '  "place": "village",',
     ctx.job && ctx.job.kind !== 'talk'
@@ -1080,20 +1161,22 @@ export function beatPrompt(ctx: BeatContext): string {
       : ctx.job?.kind === 'slay'
         ? '  "targetProp": string (IN ENGLISH whatever the language above, at most 20 words: one of them alone as it looks, for a 3D model — "a gaunt drowned man with grey-green skin, rags and weeds in his hair", "a fat grey rat the size of a dog with yellow teeth and a bald tail"; it must be the look\'s shape),'
         : '',
+    '  "hides": string (IN ENGLISH, one sentence, for the storyteller only, never shown: what the npc will not volunteer and what brings it out — a clue, the witness, or pressing),',
     '  "objectiveText": string (one line for the journal: what to do in this step),',
     ctx.job && ctx.job.kind !== 'talk'
-      ? '  "waitingLine": string (what the npc says if talked to before the job is done),'
+      ? '  "waitingLine": string (what the npc says if talked to before the job is done: short, and never the greeting again),'
       : '',
-    '  "greeting": string (the first thing the npc says, one or two sentences),',
-    '  "story": [{"ask": string (what the hero says to hear more), "say": string (the npc’s next part)}],',
-    '  "smallTalk": [{"label": string (a follow-up question about something in the story), "reply": string}],',
-    `  "clues": [{"name": string (a few words), "text": string, "ask": string, "reply": string, "shape": one of ${list(ITEM_SHAPES)},`,
+    '  "greeting": string (at most 8 words, reacting to the moment),',
+    '  "story": [{"ask": string (the hero’s reaction to the line before, with an attitude), "say": string (the npc’s next part: one new thing)}],',
+    '  "smallTalk": [{"label": string (the hero picking up something in the story, in their own tone), "reply": string}],',
+    `  "clues": [{"name": string (a few words), "text": string, "remark": string (what the hero mutters seeing it from a few steps off, at most 8 words, no explanation: "Fresh. Someone was here tonight."), "ask": string, "reply": string, "shape": one of ${list(ITEM_SHAPES)},`,
     '             "prop": string (IN ENGLISH whatever the language above, at most 12 words: the object alone as it',
     '                     looks, for a 3D model — "a torn blue wool shawl caught on a thorn branch")}],',
     '  "witness": {"name": string, "gender": string, "age": string, "color": string, "voice": string, "appearance": string,',
     '              "craft": as for the npc, or null,',
     '              "greeting": string,',
-    '              "talk": [{"label": string, "reply": string}]} or null,',
+    '              "bark": string (what they say to themselves or call out as the hero walks past, before any talk, at most 10 words),',
+    '              "talk": [{"label": string (what the hero says to them), "reply": string}]} or null,',
     '  "decisions": [{"label": string (what the hero says, first person, at most 12 words),',
     '                 "reply": string (the npc’s answer), "consequence": string (one sentence: what it changed),',
     '                 "after": "witness", "clue 1", "clue 2", "question 1" or "question 2", only when needed,',
@@ -1395,9 +1478,11 @@ export function parseBeat(reply: string, ctx: BeatContext): Beat | null {
       const replyText = text(c?.reply);
       if (!name || !seen || !ask || !replyText) return null;
       const prop = text(c?.prop, 120);
+      const remark = text(c?.remark, 120);
       return {
         name,
         text: seen,
+        ...(remark && !narrated(remark, npc.name) ? { remark } : {}),
         ask,
         reply: replyText,
         look: parseLook({ shape: c?.shape, color: '#e8d9a8', size: 0.8 }, 'collect'),
@@ -1413,7 +1498,8 @@ export function parseBeat(reply: string, ctx: BeatContext): Beat | null {
     const wGreeting = text(w.greeting);
     const talk = options(w.talk, 2);
     if (wGreeting && !narrated(wGreeting, wnpc.name) && !talk.some((o) => narrated(o.reply, wnpc.name))) {
-      witness = { npc: wnpc, greeting: wGreeting, talk };
+      const bark = text(w.bark, 120);
+      witness = { npc: wnpc, greeting: wGreeting, ...(bark && !narrated(bark, wnpc.name) ? { bark } : {}), talk };
     }
   }
 
@@ -1473,7 +1559,9 @@ export function parseBeat(reply: string, ctx: BeatContext): Beat | null {
     situation,
     clues,
     witness,
-    waitingLine: text(r.waitingLine) ?? greeting,
+    // A beat with no job never says it, so it is not filled in with the greeting (which then read twice in the console).
+    waitingLine: text(r.waitingLine) ?? (job ? greeting : ''),
+    ...(text(r.hides, 300) ? { hides: text(r.hides, 300)! } : {}),
     smallTalk,
     decisions,
     ...(dead.length > 0 && { dead }),

@@ -157,7 +157,7 @@ import {
   type PendingGenesis,
 } from '../../utils/rpg/worldSave';
 import { recordLine, resetTranscript, transcript } from '../../utils/rpg/transcript';
-import { shownText } from '../../utils/rpg/audioTags';
+import { gestures, shownText } from '../../utils/rpg/audioTags';
 import {
   duckMusic,
   forgetMusicState,
@@ -317,11 +317,19 @@ const PAINTER_KEY = 'rpg-painter';
 const POSE_KEY = 'rpg-pose';
 
 /**
- * A line as the dialogue shows it: only what is said. Audio tags ("[coughs]") and any other bracket
- * are for the voice or nobody, never the page (`shownText` in `audioTags.ts`).
+ * A line as the dialogue shows it: what is said, after the gesture that goes with it in italics. Audio
+ * tags ("[coughs]") are for the voice, never the page (`shownText` in `audioTags.ts`); a gesture
+ * ("(wipes the soot off his hands)") is for the page, never the voice (owner, 1 Dec 2026).
  */
 function LineText({ text }: { text: string }) {
-  return <>{shownText(text)}</>;
+  const shown = gestures(text);
+  return (
+    <>
+      {shown.length > 0 && <span className="rpg-gesture">{shown.join(' · ')}</span>}
+      {shown.length > 0 && ' '}
+      {shownText(text)}
+    </>
+  );
 }
 
 /** What fal.ai made for a world before it was saved (`earlyRef` in `Rpg`). */
@@ -1200,6 +1208,7 @@ export default function Rpg({ lang, standalone = false }: { lang: Lang; standalo
       meetPerson(b.npc);
       scene?.clearClues();
       b.clues.forEach((clue, i) => scene?.placeClue(`clue-${b.index}-${i}`, clue.look, b.npc.name));
+      remarkedRef.current = new Set();
       seenRef.current = new Set();
       setSeenCount(0);
       heardRef.current = false;
@@ -1215,6 +1224,9 @@ export default function Rpg({ lang, standalone = false }: { lang: Lang; standalo
         whereRef.current.set(w.npc.name, b.place?.name ?? null);
         meetPerson(w.npc);
       }
+      // The witness's passing line waits for the hero to come near; the last step's is forgotten.
+      scene?.clearBarks();
+      if (b.witness?.bark) scene?.setBark(b.witness.npc.name, b.witness.bark);
       // Each character's voice speaks once before they do (`voice.ts`, `warmVoices`).
       if (voiceRef.current) {
         // With what each of them says first, which a designed voice is made speaking.
@@ -1763,7 +1775,14 @@ export default function Rpg({ lang, standalone = false }: { lang: Lang; standalo
       onCompass: (angle, distance) => setCompass(angle === null ? null : { angle, distance }),
       onLockChange: setLocked,
       onArrive: (name) => flash(`${tRef.current.arrived}: ${name}`, 4000),
-      onSenses: setSenses,
+      onSenses: (on) => {
+        setSenses(on);
+        if (on) remarkRef.current();
+      },
+      onBark: (name, text) => {
+        const w = beatRef.current?.witness;
+        if (w && w.npc.name === name) asideRef.current({ text, voice: w.npc.gender, who: w.npc });
+      },
     });
     sceneRef.current = scene;
     trackScene(scene);
@@ -2570,6 +2589,7 @@ export default function Rpg({ lang, standalone = false }: { lang: Lang; standalo
             ...say(w.npc, root, known()),
           });
         lastLinesRef.current.set(w.npc.name, w.greeting);
+        sceneRef.current?.setBark(w.npc.name, null);
         if (!witnessHeardRef.current) {
           witnessHeardRef.current = true;
           persist();
@@ -2713,6 +2733,29 @@ export default function Rpg({ lang, standalone = false }: { lang: Lang; standalo
   );
   const examineRef = useRef(examine);
   examineRef.current = examine;
+
+  /**
+   * The senses lit: the hero says what they make of the nearest clue not looked at yet, over their head,
+   * in their own voice (owner, 1 Dec 2026: "the hero comments on clues in their own voice under the
+   * senses"). Once a clue; a beat from before `remark` says nothing.
+   */
+  const remarkedRef = useRef<Set<number>>(new Set());
+  const remarkRef = useRef<() => void>(() => {});
+  remarkRef.current = () => {
+    const b = beatRef.current;
+    const scene = sceneRef.current;
+    if (!b || !scene || endingRef.current) return;
+    const index = (id: string): number => Number(id.split('-').pop());
+    const id = scene.clueNear(
+      24,
+      (id) => id.startsWith(`clue-${b.index}-`) && !seenRef.current.has(index(id)) && !remarkedRef.current.has(index(id)) && Boolean(b.clues[index(id)]?.remark),
+    );
+    if (!id) return;
+    const remark = b.clues[index(id)].remark!;
+    remarkedRef.current.add(index(id));
+    scene.say('hero', remark);
+    asideRef.current({ text: remark, voice: 'player' });
+  };
 
   const choose = useCallback(
     (choice: Choice) => {
@@ -2898,6 +2941,17 @@ export default function Rpg({ lang, standalone = false }: { lang: Lang; standalo
         ? apiKeys.google
         : !apiKeys.google && apiKeys.openai,
   );
+
+  // A line said in passing, outside any dialogue (a witness's bark, the hero's remark under the senses):
+  // spoken once, and never over a dialogue's voice.
+  const asideRef = useRef<(line: SpokenLine) => void>(() => {});
+  asideRef.current = (line) => {
+    if (!voiceOn || !voiceKey || dialogueRef.current) return;
+    const id = `${line.voice}:${line.text}`;
+    if (spokenRef.current.has(id)) return;
+    spokenRef.current.add(id);
+    speakLines(voiceKey, [line], gameLang).catch((e) => log.warn('rpg.voice.failed', describeError(e)));
+  };
 
   // Both sides speak, when there is an ElevenLabs key: the hunter's choice, then the answer. A line
   // heard once in this quest is not read again, so going back to a menu is silent.

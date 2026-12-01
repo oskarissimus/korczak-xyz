@@ -36,6 +36,7 @@ import {
   names,
   narrated,
   pickJob,
+  ONE_THING,
   PLAIN_SPEECH,
   type Beat,
   type Character,
@@ -176,6 +177,8 @@ export function freePrompt(ctx: FreeContext): string {
       `NOW, at ${b.place?.name ?? world.hub}${b.job ? (ctx.jobLeft ? `, where the hero has yet to finish ${jobWords(b.job)}` : `, where the hero has just finished ${jobWords(b.job)}`) : ''}.`,
     );
     if (own) lines.push(...persona);
+    // Their secret, for them alone: it comes out when the hero presses or shows what gives it away, not for asking once.
+    if (own && b.hides) lines.push(`What ${npc.name} keeps back (never volunteered; only hard pressing or the clue that gives it away brings it out): ${b.hides}`);
     lines.push(`${npc.name}${own ? voice : ''}, whose step of the quest this is, has told the hero, in this order:`);
     if (b.greeting) lines.push(`- "${b.greeting}"`);
     for (const p of b.story.slice(0, told)) lines.push(`- the hero: "${p.ask}" — ${npc.name}: "${p.say}"`);
@@ -264,10 +267,13 @@ export function freePrompt(ctx: FreeContext): string {
     '',
     ...PLAIN_SPEECH,
     '',
+    ...ONE_THING,
+    '',
     `IT IS SPOKEN DIALOGUE, read aloud by a voice actor: ${to.name}'s own words to the hero, first person, addressing`,
-    'them as "you". Never narration, never stage directions, never the speaker in the third person, never',
+    'them as "you". Never narration, no stage directions but the one gesture below, never the speaker in the third person, never',
     `"she says that…". A sound the voice actor makes goes in as an audio tag, in English and square brackets, only one of: ${TAG_LIST}`,
-    `— at most one. Write the reply${decide ? ' and the consequence' : ''} in ${language}, the reply 1 to 3 sentences, under 280 characters.`,
+    '— at most one; one short gesture may go in round brackets ("(looks away)"), shown and never read aloud.',
+    `Write the reply${decide ? ' and the consequence' : ''} in ${language}, the reply 1 to 3 sentences, under 280 characters.`,
     '',
     'Answer with ONE JSON object and nothing else, no markdown fence:',
     '{"kind": "talk", "reply": string}',

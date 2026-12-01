@@ -224,6 +224,11 @@ function BeatCast({ lang, beat }: { lang: Lang; beat: Beat }) {
           {t.devWitness} {beat.witness.npc.name}: {personaOf(beat.witness.npc, lang)}
         </>
       )}
+      {beat.hides && (
+        <div>
+          🤐 {t.devHides}: {beat.hides}
+        </div>
+      )}
     </div>
   );
 }

@@ -89,6 +89,8 @@ export interface SceneCallbacks {
   onProgress: () => void;
   onHealth: (hp: number) => void;
   onDeath: () => void;
+  /** A passing line was said over someone's head, unasked (`setBark`): who, and what. */
+  onBark?: (name: string, text: string) => void;
   /** Where the current marker is, relative to where the camera looks: radians, and metres. */
   onCompass: (angle: number | null, distance: number) => void;
   onLockChange: (locked: boolean) => void;
@@ -129,6 +131,10 @@ const RUN = 12;
 const TALK_RANGE = 3.2;
 /** A character's name shows over their head from this near, a step before E would reach them. */
 const NAME_RANGE = 6;
+/** How near the hero walks before a witness says their passing line (`setBark`). */
+const BARK_RANGE = 11;
+/** How long a passing line stays over a head, seconds. */
+const BUBBLE_SECONDS = 5;
 const PICKUP_RANGE = 2.2;
 /** A clue's model from fal.ai: something lying on the ground, knee-high at most. */
 const CLUE_FIT = { height: 0.8, width: 1.2 };
@@ -460,6 +466,12 @@ export class RpgScene {
    */
   private nameTag: HTMLDivElement;
   private nameTagFor: string | null = null;
+  /** A line said in passing over a head (`say`): a witness's bark, the hero's remark on a clue. */
+  private bubble: HTMLDivElement;
+  private bubbleFor: string | null = null;
+  private bubbleLeft = 0;
+  /** Passing lines waiting for the hero to come near, by who says them; each is said once. */
+  private barks = new Map<string, string>();
   /** Things to examine, by id, with a glint so they can be found. */
   private clues = new Map<string, THREE.Object3D>();
   private compassTimer = 0;
@@ -547,6 +559,10 @@ export class RpgScene {
     this.nameTag.className = 'rpg-name-tag';
     this.nameTag.hidden = true;
     canvas.parentElement?.appendChild(this.nameTag);
+    this.bubble = document.createElement('div');
+    this.bubble.className = 'rpg-bubble';
+    this.bubble.hidden = true;
+    canvas.parentElement?.appendChild(this.bubble);
 
     this.bindInput();
   }
@@ -2009,6 +2025,11 @@ export class RpgScene {
 
   /** Who the hero is talking to, so that one alone talks while the dialogue holds the world. */
   private talking: string | null = null;
+  /**
+   * The one talked to was at their own work and carries on with it through the talk (owner, 1 Dec 2026:
+   * "the npc works during the conversation instead of standing in Idle"), until their work is done.
+   */
+  private talkingAtWork = false;
 
   /** Everything within `reach` of `home` a character could work at, by what it is. */
   private spotsNear(home: Ground, reach: number): Spot[] {
@@ -2949,9 +2970,12 @@ export class RpgScene {
     // Nobody walks on the spot while the world holds; the one talked to lingers a little after.
     for (const [name, npc] of this.npcs) {
       if (paused && name !== this.talking) npc.rig?.play('Idle_Loop', { fade: 0.4 });
-      if (!paused && name === this.talking) npc.routine.linger(3 + Math.random() * 3);
+      if (!paused && name === this.talking && !this.talkingAtWork) npc.routine.linger(3 + Math.random() * 3);
     }
-    if (!paused) this.talking = null;
+    if (!paused) {
+      this.talking = null;
+      this.talkingAtWork = false;
+    }
     this.keys.clear();
     this.stick = { x: 0, y: 0 };
     this.lookTouch = null;
@@ -3077,8 +3101,8 @@ export class RpgScene {
       const npc = this.npcs.get(thing.talk);
       if (npc) {
         this.talking = thing.talk;
-        npc.group.rotation.y = Math.atan2(this.player.position.x - npc.routine.x, this.player.position.z - npc.routine.z);
-        npc.rig?.play('Idle_Talking_Loop', { fade: 0.4 });
+        this.talkingAtWork = npc.routine.crafting;
+        if (!this.talkingAtWork) this.faceAndTalk(npc);
       }
       this.cb.onTalk(thing.talk);
       return;
@@ -3197,6 +3221,7 @@ export class RpgScene {
       this.step('senses', () => this.updateSenses(dt));
       this.updateCamera();
       this.step('nameTag', () => this.updateNameTag());
+      this.step('bubble', () => this.updateBubble(dt));
       this.sky.update(dt, this.camera.position);
       this.cullFar();
       this.renderer.render(this.scene, this.camera);
@@ -3256,7 +3281,38 @@ export class RpgScene {
     }
   }
 
+  /** The one talked to turns to the hero and talks. */
+  private faceAndTalk(npc: Npc) {
+    npc.group.rotation.y = Math.atan2(this.player.position.x - npc.routine.x, this.player.position.z - npc.routine.z);
+    npc.rig?.play('Idle_Talking_Loop', { fade: 0.4 });
+  }
+
+  /**
+   * While the world holds for a talk, someone talked to at their station goes on working on the spot:
+   * their routine alone is ticked. When the work would end (a walk, a rest), they stay put, turn to the
+   * hero and talk instead, until the dialogue closes.
+   */
+  private workWhileTalking(dt: number) {
+    const npc = this.talking ? this.npcs.get(this.talking) : undefined;
+    if (!npc) return;
+    const r = npc.routine;
+    const was = { x: r.x, z: r.z };
+    const act = r.tick(dt, this.surroundings);
+    if (!r.crafting) {
+      r.x = was.x;
+      r.z = was.z;
+      r.linger(600);
+      this.talkingAtWork = false;
+      this.faceAndTalk(npc);
+    } else {
+      npc.rig?.play(act.clip, { speed: act.speed ?? 1, fade: 0.35 });
+      if (act.strike) npc.rig?.once(act.strike.clip, act.strike.seconds, { fade: 0.2 });
+    }
+    this.showTool(npc);
+  }
+
   private animate(dt: number) {
+    if (this.paused && this.talkingAtWork) this.workWhileTalking(dt);
     this.weather?.update(dt, this.player.position);
     if (this.heroFall) this.moveCorpse(this.heroFall, dt);
     else this.playerRig?.update(dt);
@@ -3541,6 +3597,73 @@ export class RpgScene {
   }
 
   /** The nearest character within `NAME_RANGE`, named over their head; nobody while the world is held. */
+  /**
+   * A line someone says to nobody as the hero walks past (owner, 1 Dec 2026: "the world speaks first —
+   * the witness can say a line in passing, over their head, with no dialogue window"). Said once, the
+   * first time the hero comes within `BARK_RANGE`; null forgets it (a new step, or they were talked to).
+   */
+  setBark(name: string, text: string | null) {
+    if (text) this.barks.set(name, text);
+    else this.barks.delete(name);
+  }
+
+  /** Forgets every passing line not said yet. */
+  clearBarks() {
+    this.barks.clear();
+  }
+
+  /** `text` over the head of `who` (a character's name, or 'hero') for a few seconds. */
+  say(who: string, text: string, seconds = BUBBLE_SECONDS) {
+    this.bubbleFor = who;
+    this.bubbleLeft = seconds;
+    this.bubble.textContent = text;
+  }
+
+  /** The id of the nearest clue within `range` metres of the hero, of those `wanted` allows. */
+  clueNear(range: number, wanted: (id: string) => boolean = () => true): string | null {
+    let best: string | null = null;
+    let bestD = range;
+    for (const [id, obj] of this.clues) {
+      if (!wanted(id)) continue;
+      const d = across(obj.position, this.player.position);
+      if (d < bestD) {
+        bestD = d;
+        best = id;
+      }
+    }
+    return best;
+  }
+
+  private updateBubble(dt: number) {
+    if (!this.paused) {
+      for (const [name, text] of this.barks) {
+        const npc = this.npcs.get(name);
+        if (!npc || across(npc.group.position, this.player.position) > BARK_RANGE) continue;
+        this.barks.delete(name);
+        this.say(name, text);
+        this.cb.onBark?.(name, text);
+        break;
+      }
+    }
+    if (this.bubbleLeft > 0) this.bubbleLeft -= dt;
+    const hero = this.bubbleFor === 'hero';
+    const npc = hero || !this.bubbleFor ? null : this.npcs.get(this.bubbleFor);
+    const at = hero ? this.player.position : npc?.group.position;
+    const height = hero ? HEIGHT.male : npc ? HEIGHT[npc.gender] : 0;
+    // A dialogue says it all already; over it, or once said, the bubble goes.
+    const head = at && !this.paused && this.bubbleLeft > 0 ? at.clone().setY(at.y + height + 0.75).project(this.camera) : null;
+    if (!head || head.z > 1 || Math.abs(head.x) > 1.1 || Math.abs(head.y) > 1.1) {
+      if (!this.bubble.hidden) this.bubble.hidden = true;
+      if (this.bubbleLeft <= 0 || this.paused) this.bubbleFor = null;
+      return;
+    }
+    this.bubble.hidden = false;
+    const x = (head.x + 1) * 0.5 * this.canvas.clientWidth;
+    const y = (1 - head.y) * 0.5 * this.canvas.clientHeight;
+    this.bubble.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+    this.bubble.style.opacity = String(Math.min(1, this.bubbleLeft / 0.6));
+  }
+
   private updateNameTag() {
     let who: string | null = null;
     let npc: Npc | null = null;
@@ -3638,6 +3761,7 @@ export class RpgScene {
     cancelAnimationFrame(this.frame);
     this.senses.dispose();
     this.nameTag.remove();
+    this.bubble.remove();
     // A forest tree still loading is not planted in a scene that is gone.
     this.forestToken++;
     this.ownCoverToken++;

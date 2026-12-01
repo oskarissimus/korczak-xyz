@@ -168,6 +168,17 @@ export function shownText(text: string): string {
   return spokenText(text, false);
 }
 
+/**
+ * The gestures in a line (owner, 1 Dec 2026: "a gesture in a line, played as an italic caption"): every
+ * round- or square-bracketed direction that is not an audio tag, in order. Shown beside the line, never read.
+ */
+export function gestures(text: string): string[] {
+  return directions(text)
+    .filter((p): p is Extract<LinePart, { kind: "aside" }> => p.kind === "aside" && p.tag === null)
+    .map((p) => p.text.replace(/[.…]+$/, "").trim())
+    .filter(Boolean);
+}
+
 /** The model a line is spoken with, and the text it is sent; `tags: false` keeps everything on Flash. */
 export function voicing(
   text: string,

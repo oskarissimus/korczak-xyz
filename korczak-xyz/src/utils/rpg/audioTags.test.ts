@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { directions, hasTags, shownText, spokenText, TAGS } from './audioTags';
+import { directions, gestures, hasTags, shownText, spokenText, TAGS } from './audioTags';
 
 // Lines from the quest in Firestore, 29 Oct 2026 (`users/{uid}/rpgSaves/wmvsih7dt0`, beat 1).
 const ELARA = 'Pożeracz Dźwięków. Ukradł mój głos i... i mój dziennik badawczy. Uciekł w stronę starych katakumb pod wieżą. [Kaszel].';
@@ -9,6 +9,13 @@ const MIRABELLA = '(Kliknięcie językiem). Mówisz za dużo, Elaro.';
 const CYRIAK = 'Co ty robisz?! To zakazane zaklęcie... nie! (Odbijasz przepływ magii. Cyriak zastyga w przerażeniu.)';
 
 describe('audio tags', () => {
+  it('shows a gesture and never an audio tag', () => {
+    expect(gestures('(wyciera ręce w fartuch) Poszło. Tak po prostu. [sighs]')).toEqual(['wyciera ręce w fartuch']);
+    expect(gestures(GREETING)).toEqual([]);
+    expect(gestures(CYRIAK)).toEqual(['Odbijasz przepływ magii. Cyriak zastyga w przerażeniu']);
+    expect(shownText('(wyciera ręce w fartuch) Poszło.')).toBe('Poszło.');
+  });
+
   it('reads the Polish tags the model wrote as the English ones ElevenLabs acts', () => {
     expect(spokenText(ELARA, true)).toBe(
       'Pożeracz Dźwięków. Ukradł mój głos i... i mój dziennik badawczy. Uciekł w stronę starych katakumb pod wieżą. [coughs].',

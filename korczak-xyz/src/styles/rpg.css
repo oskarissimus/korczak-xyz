@@ -259,6 +259,29 @@
   display: none;
 }
 
+/* A line said in passing over a head (`say` in RpgScene): a witness's bark, the hero's remark on a
+   clue. Over the canvas like the name tag, so it never moves anything else. */
+.rpg-bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: min(280px, 70vw);
+  padding: 4px 10px;
+  background: rgba(0, 0, 0, 0.62);
+  border-radius: 8px;
+  color: #f4f4f5;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: center;
+  font-style: italic;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.rpg-bubble[hidden] {
+  display: none;
+}
+
 /* The witcher's senses (`senses.ts`): the edge of the view darkens while they last, so it is plain
    that the world is being read rather than looked at. Darkness, not a tint: it must show on a phone
    set to black and white. */
