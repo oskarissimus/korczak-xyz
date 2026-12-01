@@ -8,7 +8,7 @@
  * Settings switch, on unless turned off (`rpg-intro`).
  *
  * Everything is ordered for the first sound and the first picture:
- * 1. **The click**: the prologue (`prologue`, the same words every time) starts speaking at once,
+ * 1. **The click**: the prologue (`prologue`, one of a few fixed lines) starts speaking at once,
  *    streamed (`playStream`) — and after the first time it comes from the account's bucket for
  *    nothing. It covers the seconds before anything about the world is known.
  * 2. **The genesis names the world** (`sketchWorld`: the chosen candidate's sentence, ~1 s after its
@@ -111,6 +111,12 @@ export interface IntroView {
   current: number;
   /** The narration is still being written (or not yet asked). */
   writing: boolean;
+  /**
+   * The frame on screen has been told and the next is not ready yet (its line, its clip or its
+   * picture): the overlay shows a spinner in its reserved slot (owner, 1 Dec 2026: after the first
+   * line "you wait not knowing for what").
+   */
+  waiting: boolean;
   model: string | null;
   /** Ms from the click: the first sound, the first picture on screen, the world named, the narration's first frame and its end. */
   firstVoiceMs: number | null;
@@ -128,6 +134,7 @@ const OFF: IntroView = {
   frames: [],
   current: 0,
   writing: false,
+  waiting: false,
   model: null,
   firstVoiceMs: null,
   firstPictureMs: null,
@@ -217,10 +224,11 @@ function since(r: Run): number {
 export function startIntro(o: IntroOptions): void {
   stopIntro();
   const controller = new AbortController();
+  const opening = prologue(o.lang);
   const r: Run = {
     o,
     controller,
-    work: [{ text: prologue(o.lang), picture: null, clip: null, image: null }],
+    work: [{ text: opening, picture: null, clip: null, image: null }],
     sketched: false,
     narrated: false,
     wake: [],
@@ -229,7 +237,7 @@ export function startIntro(o: IntroOptions): void {
     clipQueue: [],
   };
   run = r;
-  view = { ...OFF, on: true, since: Date.now(), frames: [{ text: prologue(o.lang), image: null }], writing: true };
+  view = { ...OFF, on: true, since: Date.now(), frames: [{ text: opening, image: null }], writing: true };
   lastView = null;
   for (const l of listeners) l();
   void tell(r);
@@ -495,6 +503,7 @@ function heard(r: Run): void {
 async function tell(r: Run): Promise<void> {
   const signal = r.controller.signal;
   for (let i = 0; ; i++) {
+    if (i > 0 && r === run) set({ waiting: true });
     while (r.work.length <= i && !r.narrated) {
       await changed(r);
       if (signal.aborted) return;
@@ -502,8 +511,11 @@ async function tell(r: Run): Promise<void> {
     if (r.work.length <= i) break;
     const w = r.work[i];
     if (i > 0 && w.image) await Promise.race([w.image, sleep(PICTURE_WAIT_MS, signal)]);
+    // The next frame's clip too, so its words and its voice arrive together and the spinner stays
+    // up for the whole wait rather than the new line sitting silent.
+    if (i > 0 && w.clip && r.o.voice) await w.clip;
     if (signal.aborted) return;
-    set({ current: i });
+    set({ current: i, waiting: false });
     shownPicture(r);
     let spoken = false;
     if (r.o.voice) {

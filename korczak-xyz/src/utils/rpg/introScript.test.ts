@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INTRO_FRAMES, introPrompt, parseIntro, picturePrompt, prologue, readingMs } from './introScript';
+import { INTRO_FRAMES, PROLOGUES, introPrompt, parseIntro, picturePrompt, prologue, readingMs } from './introScript';
 import { sketchWorld } from './genesis';
 import { gatewayTarget } from './gatewayRoutes';
 
@@ -39,11 +39,24 @@ describe('introPrompt', () => {
 
 describe('the rest', () => {
   it('has a prologue per language, a styled picture and a reading time with bounds', () => {
-    expect(prologue('pl')).toMatch(/wędrowcze/);
-    expect(prologue('en')).toMatch(/traveller/);
+    expect(PROLOGUES.pl).toContain(prologue('pl'));
+    expect(PROLOGUES.en).toContain(prologue('en'));
     expect(picturePrompt('A salt flat.')).toMatch(/^A salt flat\. painterly/);
     expect(readingMs('x')).toBe(3500);
     expect(readingMs('x'.repeat(1000))).toBe(12_000);
+  });
+});
+
+describe('prologue', () => {
+  it('draws every line of its language, and none presumes who the player is', () => {
+    for (const lang of ['pl', 'en'] as const) {
+      const n = PROLOGUES[lang].length;
+      expect(n).toBeGreaterThan(2);
+      const drawn = new Set(Array.from({ length: n }, (_, i) => prologue(lang, (i + 0.5) / n)));
+      expect(drawn.size).toBe(n);
+      expect(prologue(lang, 0.999999)).toBe(PROLOGUES[lang][n - 1]);
+      for (const line of PROLOGUES[lang]) expect(line).not.toMatch(/wędrow|travell|wanderer|hero|bohater/i);
+    }
   });
 });
 

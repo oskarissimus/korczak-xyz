@@ -4135,6 +4135,11 @@ export default function Rpg({ lang, standalone = false }: { lang: Lang; standalo
                 {intro.frames[intro.current]?.text ?? t.introWaiting}
               </p>
               <div className="rpg-intro-bottom">
+                {/* Always in the layout, shown only while the next frame is on its way: no shift. */}
+                <div className={`rpg-intro-wait${intro.waiting ? ' rpg-intro-wait-on' : ''}`} role="status" aria-live="polite">
+                  <span className="rpg-intro-spinner" aria-hidden="true" />
+                  <span className="rpg-sr-only">{intro.waiting ? t.introWaiting : ''}</span>
+                </div>
                 <div className="rpg-intro-dots" aria-hidden="true">
                   {intro.frames.slice(1).map((_, i) => (
                     <span key={i} className={i + 1 === intro.current ? 'rpg-intro-dot-on' : i + 1 < intro.current ? 'rpg-intro-dot-past' : ''}>

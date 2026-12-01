@@ -237,8 +237,9 @@ the overlay is `.rpg-intro` in `Rpg.tsx`.
   the reader's own Google key (`storyProvider === 'google'`), behind the Settings checkbox (localStorage
   `rpg-intro`, on unless `'0'`). The voice is the game's voice engine (since 28 Nov 2026 Gemini by
   default, *Voice* below; ElevenLabs as described here when chosen), the pictures a fal.ai key; without either the frame is words on the dark for a reader's time (`readingMs`).
-- **Ordered for the first sound.** At the click a fixed prologue (`prologue`, the same words every
-  time) starts at once, through ElevenLabs' streaming endpoint (`/v1/text-to-speech/{id}/stream`) fed
+- **Ordered for the first sound.** At the click a prologue (`prologue`, one of a few fixed lines in
+  `PROLOGUES`, drawn per world; none says who the player is — owner, 1 Dec 2026: not "wędrowcze",
+  nobody knows yet whether the player is a wanderer in this world) starts at once, through ElevenLabs' streaming endpoint (`/v1/text-to-speech/{id}/stream`) fed
   into a `MediaSource` as it arrives (`playStream` in `voice.ts`; an iPhone, with no plain
   `MediaSource`, reads it whole). Being the same request every time, after the first it is answered
   from the account's bucket at $0. It covers the seconds before anything is known about the world.
@@ -257,6 +258,11 @@ the overlay is `.rpg-intro` in `Rpg.tsx`.
   premade voices end 31 Dec 2026, so it needs a library storyteller, warmed, before then), two clips at
   a time; FLUX schnell at 768×432 (~1.1 s, $0.003), loaded before it is shown. A frame waits up to
   1.5 s for its own picture; the first frame's picture shows already under the prologue.
+- **A wait is shown** (owner, 1 Dec 2026: after the first line "you wait not knowing for what").
+  Once a frame has been told and the next one's line, clip or picture is not in yet, `IntroView.waiting`
+  is true and a spinner shows above the dots, in a 22 px slot `.rpg-intro-wait` that is always laid out
+  (hidden by `visibility`), so it moves nothing. The next frame waits for its clip too, so its words
+  and voice start together.
 - **It stops** on *Pomiń intro* / *▶ Graj* (the label once the world is born), a failed genesis, a
   dialogue, or leaving to the menu (`stopIntro`), and ends by itself after the last frame. The score is
   ducked under it and the journal's banners wait for it.

@@ -32,14 +32,35 @@ export interface IntroAsk {
 /**
  * Said the moment Start is clicked, before anything about the world is known (owner, 1 Nov 2026:
  * "low latency to the loading screen is the key thing"). The world's own narration needs the
- * genesis to have named the world first, a few seconds in; this fills them. The same words every
- * time, so after the first time the gateway answers the clip from the account's bucket, at once and
- * for nothing (`assetStore.ts`, reuse by fingerprint).
+ * genesis to have named the world first, a few seconds in; this fills them.
+ *
+ * A few lines, one drawn per world, none of them naming who the player is (owner, 1 Dec 2026: not
+ * "wędrowcze", since nobody knows yet whether the player is a wanderer in this world). A small,
+ * fixed set rather than a generated line, so each one is the same request every time and after its
+ * first time the gateway answers its clip from the account's bucket, at once and for nothing
+ * (`assetStore.ts`, reuse by fingerprint).
  */
-export function prologue(lang: Lang): string {
-  return lang === 'pl'
-    ? 'Posłuchaj, wędrowcze. Zanim wyruszysz, poznaj świat, który właśnie się rodzi.'
-    : 'Listen, traveller. Before you set out, hear of the world that is being born.';
+export const PROLOGUES: Record<Lang, readonly string[]> = {
+  pl: [
+    'Posłuchaj. Zanim zrobisz pierwszy krok, poznaj świat, który właśnie się rodzi.',
+    'Każda opowieść ma swój początek. Ta zaczyna się teraz.',
+    'Zamknij na chwilę oczy. Gdzieś daleko rodzi się nowy świat.',
+    'Usiądź wygodnie. Ten świat dopiero nabiera kształtu.',
+    'Zanim tam trafisz, posłuchaj, jak powstawał ten świat.',
+  ],
+  en: [
+    'Listen. Before you take your first step, hear of the world that is being born.',
+    'Every story has a beginning. This one begins now.',
+    'Close your eyes for a moment. Somewhere far away, a new world is waking.',
+    'Settle in. This world is only now taking shape.',
+    'Before you arrive, hear how this world came to be.',
+  ],
+};
+
+/** One of the prologues, drawn by `random` (0 ≤ r < 1). */
+export function prologue(lang: Lang, random: number = Math.random()): string {
+  const lines = PROLOGUES[lang] ?? PROLOGUES.en;
+  return lines[Math.min(lines.length - 1, Math.floor(random * lines.length))];
 }
 
 /** What every picture is drawn as, so six FLUX pictures look like one film. */

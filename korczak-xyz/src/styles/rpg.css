@@ -2093,6 +2093,48 @@ body:has(.rpg-immersive) .safe-top-band {
   gap: 8px;
 }
 
+/* The wait between frames (`IntroView.waiting`): a fixed slot that is always there, so the spinner
+   appearing moves nothing. */
+.rpg-intro-wait {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+}
+
+.rpg-intro-wait-on {
+  visibility: visible;
+  opacity: 0.9;
+}
+
+.rpg-intro-spinner {
+  display: block;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 2px solid rgba(241, 230, 207, 0.25);
+  border-top-color: #f1e6cf;
+  border-radius: 50%;
+  animation: rpg-intro-spin 0.9s linear infinite;
+}
+
+.rpg-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@keyframes rpg-intro-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .rpg-intro-dots {
   letter-spacing: 0.4em;
   font-size: 12px;
@@ -2150,6 +2192,9 @@ body:has(.rpg-immersive) .safe-top-band {
 @media (prefers-reduced-motion: reduce) {
   .rpg-intro-picture {
     animation: rpg-intro-in 1.2s ease-out both;
+  }
+  .rpg-intro-spinner {
+    animation-duration: 2.4s;
   }
 }
 
