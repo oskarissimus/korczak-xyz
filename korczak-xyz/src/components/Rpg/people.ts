@@ -137,9 +137,17 @@ export function heads(geometry: THREE.BufferGeometry): number {
     if (y >= 0.86 && y <= 0.96 && Math.abs(p.getX(i) - mid) <= height * 0.35) xs.push(p.getX(i));
   }
   xs.sort((a, b) => a - b);
-  let count = xs.length ? 1 : 0;
-  for (let i = 1; i < xs.length; i++) if (xs[i] - xs[i - 1] > height * 0.05) count++;
-  return count;
+  const lumps: [number, number][] = [];
+  for (const x of xs) {
+    const last = lumps[lumps.length - 1];
+    if (last && x - last[1] <= height * 0.05) last[1] = x;
+    else lumps.push([x, x]);
+  }
+  // A hand raised to head height at the end of an arm is the model's outermost point; a head never
+  // is, since its own shoulders are wider than it (owner, 1 Dec 2026: the hero, palms up beside his
+  // head, refused as "3 heads" and drawn as the kit's ranger).
+  const edge = height * 0.025;
+  return lumps.filter(([lo, hi]) => lo - minX > edge && maxX - hi > edge).length;
 }
 
 /**

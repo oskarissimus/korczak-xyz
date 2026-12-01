@@ -1258,7 +1258,14 @@ content-hashed and immutable.
     with other than one head is refused as "not one standing person" — FLUX did once draw two).
     `heads()` counts the separate lumps across 86–96 % of the height, above where T-pose arms
     reach, and within 0.35 of the height of the middle, since the palms-forward T-pose's thumbs rise
-    into that band at the arms' ends (it refused one as "3 heads", 30 Oct 2026); it replaced "wider than 0.85× its height", which refused Nano Banana's T-pose and its
+    into that band at the arms' ends (it refused one as "3 heads", 30 Oct 2026). **A lump at the
+    model's outermost edge is a hand, not a head** (owner, 1 Dec 2026, "mam model z Quaterniusa"):
+    FLUX drew the hero of *Kolegium Srebrnej Mgły* palms up beside his head instead of the T-pose
+    asked for, both hands reached 86–93 % at 0.35 of the height from the middle, he was refused as
+    "3 heads" and played the whole quest as the kit's ranger — no retry could help, since the model
+    was fine and the check refuses it the same way every time. A head is always inset from the
+    silhouette by its own shoulders, so a lump within 0.025 of the height of the model's widest x
+    is not counted; two people side by side still count two (their heads sit ~0.05 in). It replaced "wider than 0.85× its height", which refused Nano Banana's T-pose and its
     wide stance (0.99 and 0.55 of the height across), both one person.
   - **Or Meshy, as an option only** (owner, 29 Oct 2026: "a toggle in the settings, our own rig
     or Meshy via fal.ai; ours is weak, maybe Meshy is better, I want to try; Meshy by default").
