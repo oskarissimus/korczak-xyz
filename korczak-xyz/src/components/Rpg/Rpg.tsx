@@ -2946,7 +2946,8 @@ export default function Rpg({ lang, standalone = false }: { lang: Lang; standalo
   // spoken once, and never over a dialogue's voice.
   const asideRef = useRef<(line: SpokenLine) => void>(() => {});
   asideRef.current = (line) => {
-    if (!voiceOn || !voiceKey || dialogueRef.current) return;
+    // Never over the intro: one voice at a time, and stopping its clip left it hanging (owner, 1 Dec 2026).
+    if (!voiceOn || !voiceKey || dialogueRef.current || introView().on) return;
     const id = `${line.voice}:${line.text}`;
     if (spokenRef.current.has(id)) return;
     spokenRef.current.add(id);
@@ -3024,6 +3025,8 @@ export default function Rpg({ lang, standalone = false }: { lang: Lang; standalo
   }, [flash, musicKey, musicOn, musicTry, score, started]);
   // Under a voice the score steps back; a hidden page stops it where it is.
   useEffect(() => duckMusic(Boolean(dialogue) || intro.on), [dialogue, intro.on]);
+  // Nobody says a passing line while the intro tells the world: it waits until the intro is over.
+  useEffect(() => sceneRef.current?.setQuiet(intro.on), [intro.on]);
   // A conversation begun behind the intro ends it: one voice at a time.
   useEffect(() => {
     if (dialogue) stopIntro();

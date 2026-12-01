@@ -472,6 +472,8 @@ export class RpgScene {
   private bubbleLeft = 0;
   /** Passing lines waiting for the hero to come near, by who says them; each is said once. */
   private barks = new Map<string, string>();
+  /** While the intro plays, no passing line is said or shown (`setQuiet`); they wait for it to end. */
+  private quiet = false;
   /** Things to examine, by id, with a glint so they can be found. */
   private clues = new Map<string, THREE.Object3D>();
   private compassTimer = 0;
@@ -3607,6 +3609,12 @@ export class RpgScene {
     else this.barks.delete(name);
   }
 
+  /** Holds every passing line back (the intro is telling the world), or lets them be said again. */
+  setQuiet(on: boolean) {
+    this.quiet = on;
+    if (on) this.bubbleLeft = 0;
+  }
+
   /** Forgets every passing line not said yet. */
   clearBarks() {
     this.barks.clear();
@@ -3614,6 +3622,7 @@ export class RpgScene {
 
   /** `text` over the head of `who` (a character's name, or 'hero') for a few seconds. */
   say(who: string, text: string, seconds = BUBBLE_SECONDS) {
+    if (this.quiet) return;
     this.bubbleFor = who;
     this.bubbleLeft = seconds;
     this.bubble.textContent = text;
@@ -3635,7 +3644,7 @@ export class RpgScene {
   }
 
   private updateBubble(dt: number) {
-    if (!this.paused) {
+    if (!this.paused && !this.quiet) {
       for (const [name, text] of this.barks) {
         const npc = this.npcs.get(name);
         if (!npc || across(npc.group.position, this.player.position) > BARK_RANGE) continue;
