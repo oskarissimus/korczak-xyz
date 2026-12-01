@@ -3,7 +3,7 @@
 # weights" rig (`.claude/rules/rpg.md`, *the weights from SkinTokens*).
 #
 # Path-filtered: the image carries a 2.3 GB model, so it is rebuilt only when the service changes.
-# Same deploy identity and Workload Identity provider as complexio.yml (Artifact Registry and Cloud
+# Same deploy identity and Workload Identity provider as the site's deploy (Artifact Registry and Cloud
 # Run admin). The registry `skin-weights` was created by hand on 1 Nov 2026.
 name: Skin weights
 
