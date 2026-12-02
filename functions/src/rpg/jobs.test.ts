@@ -40,9 +40,13 @@ vi.mock('../runtime', () => ({
   RPG_BUCKET: 'korczak-xyz-501720-rpg',
   db: {
     doc: ref,
+    collection: (c: string) => ({ doc: (id: string) => ref(`${c}/${id}`) }),
     runTransaction: async (fn: (tx: any) => unknown) => fn({ get: (r: any) => r.get(), update: (r: any, f: Record<string, unknown>) => r.update(f) }),
   },
 }));
+
+const serverKeys: Record<string, string> = {};
+vi.mock('./admin', () => ({ readServerKeys: async () => serverKeys }));
 
 import { runJob } from './jobs';
 import { falJobId, hubScope, llmJobId, reuse, type LlmSpec } from '../../../korczak-xyz/src/utils/rpg/jobs';
@@ -141,6 +145,18 @@ describe('runJob', () => {
     queue({ kind: 'llm', provider: 'google', models: ['flash'], prompt: 'p', temperature: 1, thinking: null, parse: 'sizes', ctx: 'null', pieces: false }, 'k');
     await runJob(UID, 'k');
     expect(store.get(path('k'))).toMatchObject({ status: 'failed', noKey: true });
+  });
+
+  it('hands an account the gateway never gave a tank back to the page, even with the server\'s key', async () => {
+    serverKeys.google = 'server-key';
+    try {
+      store.set(`users/${UID}/keys/config`, { apiKeys: {} });
+      queue({ kind: 'llm', provider: 'google', models: ['flash'], prompt: 'p', temperature: 1, thinking: null, parse: 'sizes', ctx: 'null', pieces: false }, 'k2');
+      await runJob(UID, 'k2');
+      expect(store.get(path('k2'))).toMatchObject({ status: 'failed', noKey: true });
+    } finally {
+      delete serverKeys.google;
+    }
   });
 
   it('bears a world the browser parses to the same id, and starts its hub on the server', async () => {

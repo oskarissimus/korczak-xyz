@@ -62,11 +62,19 @@ export async function handleSkin(uid: string | null, method: string, body: Buffe
   if (!body?.length || body.length > SKIN_MAX_BYTES) throw new SkinRefusal(413, 'size', 'skin weights: the mesh is empty or too big');
   if (!(await approved(uid))) throw new SkinRefusal(403, 'approval', 'skin weights: an approved account only');
   if (!(await takeDaily('skin', { uid }))) throw new SkinRefusal(429, 'daily-cap', 'skin weights: too many today');
-  const answer = await fetch(SKIN_URL, {
+  const answer = await askSkinTokens(body);
+  res.status(answer.status).set('Content-Type', 'application/json').send(Buffer.from(await answer.arrayBuffer()));
+}
+
+/**
+ * The service asked directly, as this function's identity: the gateway's POST above, and the job
+ * runner's rig made while the page is away (`jobRig.ts`), which has no page to pass on.
+ */
+export async function askSkinTokens(body: Buffer | string): Promise<globalThis.Response> {
+  return fetch(SKIN_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await identityToken(SKIN_URL)}` },
-    body: new Uint8Array(body),
+    body: typeof body === 'string' ? body : new Uint8Array(body),
     signal: AbortSignal.timeout(280_000),
   });
-  res.status(answer.status).set('Content-Type', 'application/json').send(Buffer.from(await answer.arrayBuffer()));
 }

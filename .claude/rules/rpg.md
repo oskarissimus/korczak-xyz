@@ -2595,10 +2595,29 @@ running total the ledger already kept (`utils/rpg/wallet.ts`, `functions/src/rpg
   `rpgLedger/{uid}` — the one ledger document the owner may read (`firestore.rules`). The plant, the
   badge and the price tags show the tank (`DieselPlant tank`, no midnight delivery), the console's
   costs tab shows litres beside dollars and the tank beside them.
-- **Not on the server's jobs.** `rpgJob` still runs only on the account's own keys; for a reader on
-  diesel it answers `noKey` and the browser asks through the gateway, which is metered. So a quest on
-  diesel is written by the page, not in the background — wiring the tank into `jobs.ts` is the next
-  step if that matters.
+- **The server's jobs pay from the tank too** (owner, 2 Dec 2026, on the card "Dizel w rpgJob + rig
+  na serwerze": a quest left in the background on an iPhone came back to "Miejsca i rzeczy questa
+  6/11 … Riggowanie postaci 2/7"; every `rpgJob` of his on korczak-rpg had answered `noKey`, so the
+  page made everything and iOS froze it in the pocket). `jobPayer` in `jobs.ts`: the account's own key
+  wins; else the server's key (`readServerKeys`, cached a minute per instance), **only for an account
+  the gateway has already granted** — the first tank is the gateway's alone (`GRANTS_PER_IP` needs the
+  caller's address, which a job has none of), so a never-granted account still gets `noKey`, as do an
+  empty tank and an unpriced model. `llm` reserves `beatReservation` per model's turn and settles each
+  try at `tokenCost` (nothing back: 0; cut mid-answer: the reservation is kept); `fal` reserves the whole
+  piece at list price (picture, matte, mesh) and settles each step, any rest returned in a `finally`.
+  Every settle is `settleDiesel`, the ledger and the admin's request log, as the gateway writes them,
+  marked "made by the server's job (rpgJob)".
+- **And a person's rig is worked out on the server** (`functions/src/rpg/jobRig.ts`). After a person's,
+  the hero's or an enemy's TRELLIS model, `runFal` queues a `rig` job (`queueRig`, id from the full
+  rig's key): the GLB read as GLTFLoader reads it (`utils/rpg/glbMesh.ts`, the file's vertex order
+  kept, null for anything it would not read the same), the `fit` joints on the T-posed male donor
+  (`tposeMaleBones.json`, the donor's skeleton as `tPoseDonor` stands it, checked by
+  `rigKeys.test.ts`), voxel weights, then SkinTokens (`askSkinTokens`, under `takeDaily('skin')`); both
+  rigs kept in the account's store under the page's own keys (`rigKeys.ts`: `rigKey`, `packRig`,
+  `RIG_VERSION`, shared with `people.ts`), so `cachedRig` only loads them. ~1 s and ~50 MB for the
+  quick rig. Only the default case: a T-posed model whose prompt says the gender. An A-posed model,
+  one the page finds facing −Z (`&turn=1`), Meshy's rig and another rigger are keys the server never
+  writes, so the page works those out as before.
 
 ## The autosave
 

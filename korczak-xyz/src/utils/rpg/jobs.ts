@@ -60,7 +60,21 @@ export interface FalSpec {
   simplify: number | null;
 }
 
-export type JobSpec = LlmSpec | FalSpec;
+/**
+ * A person's rig, worked out on the server once their model is made (`functions/src/rpg/jobRig.ts`),
+ * so the page finds it kept under the key it would have used (`rigKeys.ts`) instead of working it
+ * out on return. Only the server writes these; the page never asks for one.
+ */
+export interface RigSpec {
+  kind: 'rig';
+  /** The person's GLB, as the page will load it. */
+  glb: string;
+  body: 'male' | 'female';
+  height: number;
+  label: string;
+}
+
+export type JobSpec = LlmSpec | FalSpec | RigSpec;
 
 export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'abandoned';
 

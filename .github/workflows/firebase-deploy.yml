@@ -89,6 +89,15 @@ on:
       # builds for a world it has just born.
       - "korczak-xyz/src/utils/rpg/jobs.ts"
       - "korczak-xyz/src/utils/rpg/falPrompts.ts"
+      # And a person's rig, which the job runner works out once their model is made (`jobRig.ts`):
+      # the keys the page keeps rigs under, the GLB read as GLTFLoader reads it, the T-posed donor's
+      # skeleton, and the rig itself with the joints and weights it is made of.
+      - "korczak-xyz/src/utils/rpg/rigKeys.ts"
+      - "korczak-xyz/src/utils/rpg/glbMesh.ts"
+      - "korczak-xyz/src/utils/rpg/tposeMaleBones.json"
+      - "korczak-xyz/src/utils/rpg/selfRig.ts"
+      - "korczak-xyz/src/utils/rpg/tposeJoints.ts"
+      - "korczak-xyz/src/utils/rpg/voxelSkin.ts"
       - "korczak-xyz/src/utils/rpg/gatewayRoutes.ts"
       - "korczak-xyz/src/utils/rpg/assetStore.ts"
       # The request log's shape and its pricing arithmetic, which the gateway and the demo write by.

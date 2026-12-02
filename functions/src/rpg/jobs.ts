@@ -19,11 +19,35 @@
  *
  * A world born with `pieces` creates its hub's jobs at once (`worldPieceJobs`), which fire this
  * function in turn: the village is being built while the phone is in a pocket.
+ *
+ * **An account with no key of its own runs on diesel here too** (owner, 2 Dec 2026: a quest left in
+ * the background on a phone came back still at "Miejsca i rzeczy 6/11" an hour later — every piece
+ * had come back `noKey` in half a second and been made by the page, which iOS froze). The server's
+ * key from the admin panel pays, out of the account's tank, exactly as the gateway's `dieselPayer`
+ * does: each model's turn and each piece reserves its worst case first (`beatReservation`, the
+ * piece's list price), is settled at what it cost (`settleDiesel`), goes in the ledger
+ * (`ledgerWrites`) and in the admin's request log. An account never granted its first tank, an empty
+ * tank or the day's cap still answers `noKey`, so the page asks through the gateway, which grants
+ * with the caller's address and says why it refused.
+ *
+ * A person's model is followed by their rig (`jobRig.ts`), a job of its own.
  */
 
 import { FieldValue, Timestamp, type DocumentReference } from 'firebase-admin/firestore';
 import { db } from '../runtime';
+import { reportError } from '../sentry';
 import { keepJobFile } from './assets';
+import { readServerKeys } from './admin';
+import { ledgerWrites } from './gateway';
+import { queueRig, runRig } from './jobRig';
+import { logRequest } from './requestLog';
+import { reserveDiesel, settleDiesel } from './wallet';
+import { dayKey } from '../demo/limits';
+import { beatReservation, priceAs } from '../../../korczak-xyz/src/utils/rpg/demoLimits';
+import { tokenCost } from '../../../korczak-xyz/src/utils/rpg/cost';
+import { balanceOf, WALLET_COLLECTION } from '../../../korczak-xyz/src/utils/rpg/wallet';
+import { describePrice } from '../../../korczak-xyz/src/utils/rpg/requestLog';
+import type { GatewayProvider, GatewayTarget } from '../../../korczak-xyz/src/utils/rpg/gatewayRoutes';
 import { keysFrom } from '../../../korczak-xyz/src/utils/accountKeys/keys';
 import { parseBeat, type BeatContext } from '../../../korczak-xyz/src/utils/rpg/quest';
 import {
@@ -140,6 +164,89 @@ function handleLine(line: string, onData: (data: any) => void): void {
     return;
   }
   onData(data);
+}
+
+/**
+ * Who pays for a job: the account's own key, else the server's on diesel (an account granted its
+ * first tank, with a server key for the provider), else nobody and the page asks itself.
+ */
+export interface JobPayer {
+  key: string;
+  diesel: boolean;
+}
+
+/** The server's keys, a minute per instance: a world's ten pieces would each read the panel's document. */
+let serverKeysCache: { at: number; keys: Awaited<ReturnType<typeof readServerKeys>> } | null = null;
+async function serverKeys() {
+  if (serverKeysCache && Date.now() - serverKeysCache.at < 60_000) return serverKeysCache.keys;
+  serverKeysCache = { at: Date.now(), keys: await readServerKeys() };
+  return serverKeysCache.keys;
+}
+
+export async function jobPayer(uid: string, provider: 'google' | 'openai' | 'fal', own: string | null): Promise<JobPayer | null> {
+  if (own) return { key: own, diesel: false };
+  const key = (await serverKeys())[provider];
+  if (!key) return null;
+  // The first tank is granted by the gateway, which knows the caller's address (`GRANTS_PER_IP`);
+  // a job knows none, so an account never granted is handed to the page.
+  if (balanceOf((await db.collection(WALLET_COLLECTION).doc(uid).get()).data()) === null) return null;
+  return { key, diesel: true };
+}
+
+/**
+ * A diesel request settled: the rest of the reservation back to the tank, what it cost into the
+ * ledger and the admin's request log, as the gateway's `passOnDiesel` does. Never throws.
+ */
+async function settleJob(
+  uid: string,
+  reserved: number,
+  spent: number | null,
+  log: { provider: GatewayProvider; host: string; path: string; model: string; status: number; at: number; body: Record<string, unknown>; usage?: { input: number; output: number; thoughts: number } | null },
+): Promise<void> {
+  try {
+    if (reserved > 0 || (spent ?? 0) > 0) await settleDiesel(uid, reserved, spent);
+    const usd = spent ?? reserved;
+    const writes = ledgerWrites(uid, { provider: log.provider, model: log.model, usd, kind: 'diesel', world: null, quest: null }, dayKey());
+    if (writes.length) {
+      const batch = db.batch();
+      for (const w of writes) batch.set(db.doc(w.path), w.data, { merge: true });
+      await batch.commit();
+    }
+    if (!(usd > 0)) return;
+    const target: GatewayTarget = { provider: log.provider, host: log.host, path: log.path, key: log.provider === 'fal' ? 'fal' : log.provider === 'openai' ? 'openai' : 'google' };
+    const price = describePrice(target, log.body, { usd, model: log.model, usage: log.usage ?? null, image: false, credits: null, at: log.at });
+    const body = JSON.stringify(log.body);
+    await logRequest(
+      {
+        at: log.at,
+        uid,
+        payer: 'diesel',
+        provider: log.provider,
+        host: log.host,
+        method: 'POST',
+        path: log.path,
+        model: log.model,
+        status: log.status,
+        ms: Date.now() - log.at,
+        world: null,
+        quest: null,
+        usd,
+        source: price.source,
+        basis: `${price.basis} · made by the server's job (rpgJob)`,
+        usage: price.usage,
+        reservedUsd: reserved,
+        requestBytes: body.length,
+        responseBytes: 0,
+        contentType: null,
+      },
+      {
+        request: { method: 'POST', url: `https://${log.host}${log.path}`, headers: {}, body: log.body.prompt ? { ...log.body, prompt: String(log.body.prompt).slice(0, 4000) } : log.body },
+        response: { status: log.status, headers: {}, body: null },
+      },
+    );
+  } catch (e) {
+    reportError('rpgJob.diesel', e, { provider: log.provider });
+  }
 }
 
 /** One model's turn, streamed into `current`. */
@@ -270,12 +377,13 @@ export function check(spec: LlmSpec, raw: string, at: number): { ok: boolean; wo
 }
 
 async function runLlm(uid: string, ref: DocumentReference, spec: LlmSpec, keys: ReturnType<typeof keysFrom>): Promise<void> {
-  const key = spec.provider === 'google' ? keys.google : keys.openai;
   const progress = new Progress(ref);
-  if (!key) {
+  const pay = await jobPayer(uid, spec.provider, spec.provider === 'google' ? keys.google : keys.openai);
+  if (!pay) {
     await progress.set({ status: 'failed', noKey: true, error: `no ${spec.provider} key on the account`, finishedAt: Date.now() }, true);
     return;
   }
+  const key = pay.key;
   const started = Date.now();
   const tries: JobTry[] = [];
   let outcome: 'unusable' | 'failed' = 'failed';
@@ -287,20 +395,54 @@ async function runLlm(uid: string, ref: DocumentReference, spec: LlmSpec, keys: 
     }
     const at = Date.now();
     const current: JobCurrent = { model, at, firstMs: null, text: '', thoughts: '', usage: null, servedBy: null };
-    await progress.set({ current }, true);
     const record = (status: number | null, err: string | null) =>
       tries.push({ model, at, status, ms: Date.now() - at, firstMs: current.firstMs, error: err, usage: current.usage, servedBy: current.servedBy });
+    // On diesel, the turn's worst case out of the tank first, as the gateway reserves it.
+    let reserved = 0;
+    if (pay.diesel) {
+      const usd = beatReservation(model, spec.prompt.length);
+      if (usd === null) {
+        record(null, `diesel: model ${model} has no price`);
+        continue;
+      }
+      const r = await reserveDiesel(uid, usd);
+      if (!r.ok) {
+        // Nothing asked yet: the page asks through the gateway, which says what is wrong with the tank.
+        if (tries.every((t) => t.status === null)) {
+          await progress.set({ status: 'failed', noKey: true, error: `diesel: ${'reason' in r && r.reason === 'daily-cap' ? "the day's cap" : 'the tank'} cannot pay for ${model}`, tries, finishedAt: Date.now() }, true);
+          return;
+        }
+        error = error ?? 'diesel: the tank cannot pay for the next model';
+        break;
+      }
+      reserved = usd;
+    }
+    const settle = (status: number) =>
+      pay.diesel
+        ? settleJob(uid, reserved, current.usage ? tokenCost(priceAs(current.servedBy ?? model), current.usage) ?? tokenCost(priceAs(model), current.usage) : current.text || current.thoughts ? null : 0, {
+            provider: spec.provider,
+            host: spec.provider === 'google' ? 'generativelanguage.googleapis.com' : 'api.openai.com',
+            path: spec.provider === 'google' ? `/v1beta/models/${model}:streamGenerateContent` : '/v1/chat/completions',
+            model: current.servedBy ?? model,
+            status,
+            at,
+            body: { model, prompt: spec.prompt, temperature: spec.temperature },
+            usage: current.usage,
+          })
+        : Promise.resolve();
+    await progress.set({ current }, true);
     try {
       const raw = await askModel(spec, key, model, current, () => void progress.set({ current }));
       const { ok, world } = check(spec, raw, at);
       const unplayable = ok ? null : `the answer was not ${spec.parse === 'sizes' ? 'a set of sizes' : `a playable ${spec.parse}`}`;
       record(200, unplayable);
+      await settle(200);
       if (ok) {
         await progress.set(
           { status: 'done', outcome: 'generated', raw, model, at, tries, current: null, error: null, finishedAt: Date.now(), 'spec.ctx': FieldValue.delete() },
           true,
         );
-        if (world && spec.pieces && keys.fal) await startPieces(uid, world);
+        if (world && spec.pieces && (await jobPayer(uid, 'fal', keys.fal))) await startPieces(uid, world);
         return;
       }
       outcome = 'unusable';
@@ -308,10 +450,16 @@ async function runLlm(uid: string, ref: DocumentReference, spec: LlmSpec, keys: 
       await progress.set({ tries, current: null }, true);
     } catch (e) {
       record(e instanceof ProviderError ? e.status : null, describe(e));
+      await settle(e instanceof ProviderError && e.status ? e.status : 0);
       if (outcome !== 'unusable') error = describe(e);
       await progress.set({ tries, current: null }, true);
       if (!tryNext(e)) break;
     }
+  }
+  if (pay.diesel && tries.every((t) => t.status === null && t.error?.startsWith('diesel:'))) {
+    // No model in the chain diesel can price: the page asks through the gateway instead.
+    await progress.set({ status: 'failed', noKey: true, error: error ?? 'diesel: no model it can pay for', tries, current: null, finishedAt: Date.now() }, true);
+    return;
   }
   await progress.set({ status: 'failed', outcome, error, tries, current: null, finishedAt: Date.now(), 'spec.ctx': FieldValue.delete() }, true);
 }
@@ -357,12 +505,33 @@ async function falFailure(res: Response): Promise<Error> {
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-async function runFal(uid: string, ref: DocumentReference, spec: FalSpec, key: string | null): Promise<void> {
+async function runFal(uid: string, ref: DocumentReference, spec: FalSpec, own: string | null): Promise<void> {
   const progress = new Progress(ref);
-  if (!key) {
+  const pay = await jobPayer(uid, 'fal', own);
+  if (!pay) {
     await progress.set({ status: 'failed', noKey: true, error: 'no fal.ai key on the account', finishedAt: Date.now() }, true);
     return;
   }
+  const key = pay.key;
+  // On diesel, the whole piece at list price out of the tank first; each step settled as it ends.
+  let reserved = 0;
+  if (pay.diesel) {
+    const usd = imageCost(spec.size, spec.size) + (spec.simplify === null ? 0 : (mattes(spec.label) ? FAL_PRICES.matte : 0) + FAL_PRICES.mesh);
+    const r = await reserveDiesel(uid, usd);
+    if (!r.ok) {
+      await progress.set({ status: 'failed', noKey: true, error: `diesel: ${'reason' in r && r.reason === 'daily-cap' ? "the day's cap" : 'the tank'} cannot pay for this piece`, finishedAt: Date.now() }, true);
+      return;
+    }
+    reserved = usd;
+  }
+  /** One step paid on diesel: its share of the reservation settled at its price, logged. */
+  const paid = (step: { model: string; host: string; usd: number; status: number; at: number; body: Record<string, unknown> }) => {
+    if (!pay.diesel) return Promise.resolve();
+    const share = Math.min(reserved, step.usd);
+    reserved -= share;
+    return settleJob(uid, share, step.usd, { provider: 'fal', host: step.host, path: `/${step.model}`, model: step.model, status: step.status, at: step.at, body: step.body });
+  };
+  const payer = pay.diesel ? 'diesel' : 'account';
   const started = Date.now();
   const fal: FalProgress = { image: { url: null, ms: null, error: null, retry: null }, mesh: null };
   let cost = 0;
@@ -393,8 +562,10 @@ async function runFal(uid: string, ref: DocumentReference, spec: FalSpec, key: s
       uid,
       { model: FAL_IMAGE_MODEL, prompt: spec.prompt, params: { prompt: spec.prompt, image_size: { width: spec.size, height: spec.size }, label: spec.label }, usd: imageCost(spec.size, spec.size), world: null, quest: null },
       { role: 'images.0', url: drawn, contentType: null },
+      payer,
     );
     cost += imageCost(spec.size, spec.size);
+    await paid({ model: FAL_IMAGE_MODEL, host: 'fal.run', usd: imageCost(spec.size, spec.size), status: 200, at: started, body: { prompt: spec.prompt, image_size: { width: spec.size, height: spec.size } } });
     fal.image = { url: image, ms: Date.now() - started, error: null, retry: null };
     if (spec.simplify === null) {
       const ms = Date.now() - started;
@@ -420,8 +591,10 @@ async function runFal(uid: string, ref: DocumentReference, spec: FalSpec, key: s
           uid,
           { model: FAL_MATTE_MODEL, prompt: spec.prompt, params: { ...MATTE_BODY(image), label: spec.label }, usd: FAL_PRICES.matte, world: null, quest: null },
           { role: 'image', url: cut, contentType: 'image/png' },
+          payer,
         );
         cost += FAL_PRICES.matte;
+        await paid({ model: FAL_MATTE_MODEL, host: 'fal.run', usd: FAL_PRICES.matte, status: 200, at: matteStart, body: MATTE_BODY(image) });
         fal.matte = { url: meshFrom, ms: Date.now() - matteStart, error: null };
       } catch (e) {
         fal.matte = { url: null, ms: Date.now() - matteStart, error: e instanceof Error ? e.message : String(e) };
@@ -461,6 +634,7 @@ async function runFal(uid: string, ref: DocumentReference, spec: FalSpec, key: s
     const meshed = body.model_mesh?.url;
     if (!meshed) throw new Error('no model in the answer');
     cost += FAL_PRICES.mesh;
+    await paid({ model: FAL_MESH_MODEL, host: 'queue.fal.run', usd: FAL_PRICES.mesh, status: 200, at: meshStart, body: { image_url: meshFrom, texture_size: 512, mesh_simplify: spec.simplify } });
     // Crossed cards rather than a model (`meshShape.ts`): failed, so the browser's next try is a new
     // job with a new picture rather than this one taken again. Unreadable bytes are let through.
     const bytes = await fetch(meshed).then((g) => (g.ok ? g.arrayBuffer() : null)).catch(() => null);
@@ -469,6 +643,7 @@ async function runFal(uid: string, ref: DocumentReference, spec: FalSpec, key: s
       uid,
       { model: FAL_MESH_MODEL, prompt: spec.prompt, params: { image_url: meshFrom, texture_size: 512, mesh_simplify: spec.simplify, label: spec.label }, usd: FAL_PRICES.mesh, world: null, quest: null },
       { role: 'model_mesh', url: meshed, bytes: bytes ? Buffer.from(bytes) : undefined, contentType: 'model/gltf-binary' },
+      payer,
     );
     const queuedMs = fal.mesh.queuedMs ?? 0;
     fal.mesh = {
@@ -482,11 +657,16 @@ async function runFal(uid: string, ref: DocumentReference, spec: FalSpec, key: s
       { fal, status: 'done', result: { image, glb, costUsd: cost, ms: Date.now() - started, queuedMs, at: Date.now() }, finishedAt: Date.now() },
       true,
     );
+    // A person's rig next, on the server too, so the page finds it made (`jobRig.ts`).
+    await queueRig(uid, spec.label, spec.prompt, glb, fresh);
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     if ((e as { step?: string }).step === 'image' || !fal.mesh) fal.image.error = message;
     else fal.mesh.error = message;
     await progress.set({ fal, status: 'failed', error: message, costUsd: cost, finishedAt: Date.now() }, true);
+  } finally {
+    // What a step that never finished had reserved goes back to the tank.
+    if (pay.diesel && reserved > 0) await settleDiesel(uid, reserved, 0).catch((e) => reportError('rpgJob.diesel', e, { provider: 'fal' }));
   }
 }
 
@@ -505,6 +685,7 @@ export async function runJob(uid: string, jobId: string): Promise<void> {
     const keySnap = await db.doc(`users/${uid}/keys/config`).get();
     const keys = keysFrom(keySnap.exists ? keySnap.data() : {});
     if (job.spec.kind === 'llm') await runLlm(uid, ref, job.spec, keys);
+    else if (job.spec.kind === 'rig') await runRig(uid, ref, job.spec);
     else await runFal(uid, ref, job.spec, keys.fal);
   } catch (e) {
     await ref.update({ status: 'failed', crashed: true, error: describe(e), finishedAt: Date.now(), heartbeat: Date.now() }).catch(() => undefined);

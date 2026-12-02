@@ -422,11 +422,12 @@ export async function keepJobFile(
   uid: string,
   record: Omit<AssetRecord, 'kind' | 'provider' | 'route' | 'payer' | 'fingerprint' | 'params'> & { params: Record<string, unknown> },
   source: { role: string; url: string; bytes?: Buffer; contentType: string | null },
+  payer: 'account' | 'diesel' = 'account',
 ): Promise<string> {
   try {
     const kept = await keepAsset(
       uid,
-      { ...record, kind: falKind(record.model), provider: 'fal', route: `fal/${record.model}`, payer: 'account', fingerprint: null, params: paramsOf(record.params) },
+      { ...record, kind: falKind(record.model), provider: 'fal', route: `fal/${record.model}`, payer, fingerprint: null, params: paramsOf(record.params) },
       [source],
     );
     return kept.files[0]?.url ?? source.url;
@@ -467,6 +468,16 @@ export async function handleSelfRig(uid: string, id: string, method: string, bod
   } catch {
     /* kept without */
   }
+  const kept = await keepRigBytes(uid, id, body, params);
+  res.status(200).json({ assetId: kept.assetId });
+}
+
+/**
+ * A self-rig kept under its id (`selfRigId` of the page's cache key): the page's own PUT above, or
+ * the job runner's rig worked out while the page was away (`jobRig.ts`). The page finds either the
+ * same way (`fetchSelfRig`).
+ */
+export async function keepRigBytes(uid: string, id: string, bytes: Buffer, params: Record<string, unknown>): Promise<{ assetId: string }> {
   const record: AssetRecord = {
     kind: 'self-rig',
     provider: 'browser',
@@ -480,6 +491,12 @@ export async function handleSelfRig(uid: string, id: string, method: string, bod
     payer: null,
     fingerprint: id,
   };
-  const kept = await keepAsset(uid, record, [{ role: 'rig', bytes: body, contentType: 'application/octet-stream' }], undefined, 'audio');
-  res.status(200).json({ assetId: kept.assetId });
+  const kept = await keepAsset(uid, record, [{ role: 'rig', bytes, contentType: 'application/octet-stream' }], undefined, 'audio');
+  return { assetId: kept.assetId };
+}
+
+/** Whether a self-rig is already kept under this id. */
+export async function hasRig(uid: string, id: string): Promise<boolean> {
+  const p = (await db.doc(`${ASSET_ROOT}/${uid}/requests/${id}`).get()).data() as Pointer | undefined;
+  return !!p?.files?.length;
 }

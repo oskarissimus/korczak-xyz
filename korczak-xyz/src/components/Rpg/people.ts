@@ -38,6 +38,7 @@ import { accountHasMeshyRig, fetchSelfRig, keepSelfRig } from '../../utils/rpg/a
 import { retargetClips, aimedLike, type PoseSkeleton } from '../../utils/rpg/retarget';
 import { parseDonor, selfRig, type Donor, type SelfRig, type SelfRigOptions } from '../../utils/rpg/selfRig';
 import { skinTokensWeights, wakeSkinTokens } from '../../utils/rpg/skinWeights';
+import { armsOutOf, packRig, PERSON_HEIGHT, rigKey, RIG_VERSION, unpackRig } from '../../utils/rpg/rigKeys';
 import { endRig, rigStage, startRig, trackRig, type RigStage } from '../../utils/rpg/rigging';
 import { recordMeasurement } from '../../lib/sentry';
 import { Rig } from './characters';
@@ -66,8 +67,8 @@ export type Rigger = 'meshy' | 'voxel' | 'fit' | 'skin';
  */
 export const DEFAULT_RIGGER: Rigger = 'skin';
 
-/** Heights a person is rigged at, feet to crown, by who they are. */
-export const PERSON_HEIGHT = { male: 1.78, female: 1.68, hero: 1.85, enemy: 1.8 } as const;
+/** Heights a person is rigged at, feet to crown, by who they are (`rigKeys.ts`, shared with the server). */
+export { PERSON_HEIGHT };
 
 /** A person rigged and stood on the origin, facing +Z; clone it for each copy (`dress`). */
 export interface PersonTemplate {
@@ -157,25 +158,7 @@ export function heads(geometry: THREE.BufferGeometry): number {
  * an A-pose is under half.
  */
 export function armsOut(geometry: THREE.BufferGeometry): boolean {
-  const p = geometry.attributes.position;
-  let minY = Infinity;
-  let maxY = -Infinity;
-  for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i);
-    if (y < minY) minY = y;
-    if (y > maxY) maxY = y;
-  }
-  const height = maxY - minY || 1;
-  let minX = Infinity;
-  let maxX = -Infinity;
-  for (let i = 0; i < p.count; i++) {
-    const y = (p.getY(i) - minY) / height;
-    if (y < 0.72 || y > 0.86) continue;
-    const x = p.getX(i);
-    if (x < minX) minX = x;
-    if (x > maxX) maxX = x;
-  }
-  return maxX - minX > height * 0.7;
+  return armsOutOf(geometry.attributes.position.array as ArrayLike<number>);
 }
 
 const ARMS = [
@@ -241,8 +224,6 @@ export function tPoseDonor(donor: Donor): Donor {
   return { bones: bones.slice(0, n), positions, skinIndex: donor.skinIndex, skinWeight: donor.skinWeight };
 }
 
-/** Bumped when `selfRig` changes what it answers, so no rig worked out before is reused. */
-const RIG_VERSION = 1;
 const CACHE = 'rpg-landmarks';
 
 /** The rigged GLB's URL Meshy answered, from the cache when this browser has paid for it before. */
@@ -338,37 +319,6 @@ function rigOffThread(donor: Donor, target: Float32Array, height: number, option
     jobs.set(id, { resolve, reject });
     worker!.postMessage({ id, donor, target, height, options });
   });
-}
-
-/** A rig as bytes for the Cache API: counts, then the four arrays. */
-function packRig(r: SelfRig): ArrayBuffer {
-  const nT = r.positions.length / 3, nB = r.joints.length / 3;
-  const out = new ArrayBuffer(8 + nT * 12 + nT * 8 + nT * 16 + nB * 12);
-  const head = new Uint32Array(out, 0, 2);
-  head[0] = nT;
-  head[1] = nB;
-  let o = 8;
-  new Float32Array(out, o, nT * 3).set(r.positions);
-  o += nT * 12;
-  new Uint16Array(out, o, nT * 4).set(r.skinIndex);
-  o += nT * 8;
-  new Float32Array(out, o, nT * 4).set(r.skinWeight);
-  o += nT * 16;
-  new Float32Array(out, o, nB * 3).set(r.joints);
-  return out;
-}
-
-function unpackRig(buf: ArrayBuffer): SelfRig {
-  const [nT, nB] = new Uint32Array(buf, 0, 2);
-  let o = 8;
-  const positions = new Float32Array(buf.slice(o, o + nT * 12));
-  o += nT * 12;
-  const skinIndex = new Uint16Array(buf.slice(o, o + nT * 8));
-  o += nT * 8;
-  const skinWeight = new Float32Array(buf.slice(o, o + nT * 16));
-  o += nT * 16;
-  const joints = new Float32Array(buf.slice(o, o + nB * 12));
-  return { positions, skinIndex, skinWeight, joints };
 }
 
 /**
@@ -558,7 +508,7 @@ export class People {
     // copied, was taken out on 1 Nov 2026: "it still mangles the character").
     const final = this.finalMode();
     const mode = final === 'meshy' ? 'fit' : final;
-    const own = `${url}?rig=${RIG_VERSION}&body=${body}&height=${height}&w=${mode}`;
+    const own = rigKey(url, body, height, mode);
     const key = final === 'meshy' ? `${url}?meshy=1&height=${height}` : own;
     let t = this.templates.get(key);
     if (t) return { made: t, fresh: false };
@@ -578,7 +528,7 @@ export class People {
 
   /** The quick rig of our own (`fit`: fitted joints, voxel weights, ~1–4 s in the worker), once per model and body. */
   private fitTemplate(url: string, body: Body, height: number, label: string, picture?: string): Promise<PersonTemplate> {
-    const key = `${url}?rig=${RIG_VERSION}&body=${body}&height=${height}&w=fit`;
+    const key = rigKey(url, body, height, 'fit');
     let t = this.templates.get(key);
     if (!t) {
       t = this.build(url, key, body, height, label, 'fit', picture).then((template) => ({ template, fallback: false }));
