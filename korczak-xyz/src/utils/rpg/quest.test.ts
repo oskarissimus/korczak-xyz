@@ -5,6 +5,7 @@ import {
   beatPrompt,
   capitalisedRuns,
   extractJson,
+  foundAndMissed,
   greetingKind,
   GREETING_KINDS,
   heardAside,
@@ -64,6 +65,21 @@ const good = {
 };
 
 describe('parseBeat', () => {
+  it('keeps the arrival line of a job step, and not of a talk or a narrated one', () => {
+    expect(parseBeat(JSON.stringify({ ...good, arrival: 'Bones. Fresh ones.' }), ctx)?.arrival).toBe('Bones. Fresh ones.');
+    expect(parseBeat(JSON.stringify({ ...good, arrival: 'Old Tomasz says the ghouls are near.' }), ctx)?.arrival).toBeUndefined();
+    expect(parseBeat(JSON.stringify(good), ctx)?.arrival).toBeUndefined();
+  });
+
+  it('passes on what the hero looked into and what they walked past', () => {
+    const beat = parseBeat(JSON.stringify(good), ctx)!;
+    expect(foundAndMissed(beat, [0], [0], false)).toEqual({
+      found: 'A pawn ticket (and asked Old Tomasz about it)',
+      missed: 'Jagna, who was there',
+    });
+    expect(foundAndMissed(beat, [], [], true)).toEqual({ found: 'Jagna, who was there', missed: 'A pawn ticket' });
+  });
+
   it('keeps a decision waiting for the witness or a clue, and never all of them', () => {
     const gated = (after: unknown[]) =>
       parseBeat(JSON.stringify({ ...good, decisions: good.decisions.map((d, i) => ({ ...d, after: after[i] })) }), ctx)?.decisions.map((d) => d.after);
@@ -208,7 +224,10 @@ describe('beatPrompt', () => {
     expect(prompt).toContain("IT IS SPOKEN DIALOGUE");
     expect(prompt).toContain('HOW IT IS TOLD');
     expect(prompt).toContain('"clues"');
-    expect(prompt).toContain('1. leads on to a step of gathering 2 things');
+    expect(prompt).toContain('1. leads on to a step whose task the hero does not know yet (the game has drawn it: gathering 2 things)');
+    expect(prompt).toContain('never foes, intruders, fighting');
+    expect(prompt).toContain('THE HERO DID NOT KNOW WHAT WAITS HERE: they set out with "I will find it."');
+    expect(prompt).toContain('"arrival"');
     expect(prompt).toContain('2. ENDS the quest');
     expect(prompt).toContain('The hero decided (said to Marta): "I will find it."');
   });
@@ -279,12 +298,19 @@ describe('pickJob and planDecisions', () => {
     expect([...seen].sort()).toEqual(['collect2', 'collect3', 'collect4', 'collect5', 'slay1', 'slay2', 'slay3', 'slay4', 'talk0']);
   });
 
+  it('opens with one way on about half the time', () => {
+    let one = 0;
+    for (let i = 0; i < 400; i++) if (planDecisions(0).length === 1) one += 1;
+    expect(one).toBeGreaterThan(140);
+    expect(one).toBeLessThan(260);
+  });
+
   it('branches early, never two ways into the same job, and always ends by the last beat', () => {
     for (let i = 0; i < 300; i++) {
       const opening = planDecisions(0);
-      expect(opening).toHaveLength(2);
+      expect(opening.length === 1 || opening.length === 2).toBe(true);
       expect(opening.every((j) => j !== null)).toBe(true);
-      expect(opening[0]!.kind).not.toBe(opening[1]!.kind);
+      if (opening.length === 2) expect(opening[0]!.kind).not.toBe(opening[1]!.kind);
       expect(planDecisions(2)).toContain(null);
       expect(planDecisions(MAX_BEATS - 1).every((j) => j === null)).toBe(true);
     }

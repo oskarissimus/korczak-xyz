@@ -26,6 +26,7 @@ import {
   jobDone,
   drawMood,
   heardAside,
+  foundAndMissed,
   planDecisions,
   SITUATION_MAX,
   seedFor,
@@ -627,6 +628,8 @@ export default function Rpg({ lang, standalone = false }: { lang: Lang; standalo
   const askedTalkRef = useRef(new Set<number>());
   /** The current beat's clues whose question was asked, by index (`Heard.clueAsked`). */
   const askedCluesRef = useRef(new Set<number>());
+  /** The quest step whose arrival line was said (`Beat.arrival`), so it is said once. */
+  const arrivedRef = useRef<string | null>(null);
   /** What the hero said in their own words at the current beat, and what they were answered. */
   const freeTalkRef = useRef<DialogueOption[]>([]);
   /**
@@ -1315,7 +1318,11 @@ export default function Rpg({ lang, standalone = false }: { lang: Lang; standalo
     scene?.teleport('spawn');
     restoreAtlas();
     // Drawn against what the world already has: a quest can only cross a past there is.
-    const mood = drawMood({ places: placesRef.current.length, people: charactersRef.current.length });
+    const mood = drawMood({
+      places: placesRef.current.length,
+      people: charactersRef.current.length,
+      quests: loadChronicle(worldRef.current?.id ?? gameLangRef.current).length,
+    });
     moodRef.current = mood;
     if (worldRef.current) setScore({ world: worldRef.current, tone: mood.tone });
     seedRef.current = seedFor(mood.tone);
@@ -1774,7 +1781,17 @@ export default function Rpg({ lang, standalone = false }: { lang: Lang; standalo
       },
       onCompass: (angle, distance) => setCompass(angle === null ? null : { angle, distance }),
       onLockChange: setLocked,
-      onArrive: (name) => flash(`${tRef.current.arrived}: ${name}`, 4000),
+      onArrive: (name) => {
+        flash(`${tRef.current.arrived}: ${name}`, 4000);
+        // The step's first scene: the hero sees what waits there before anyone speaks (`Beat.arrival`).
+        const b = beatRef.current;
+        const key = b && `${questIdRef.current}:${b.index}`;
+        if (b?.arrival && key && b.place?.name === name && arrivedRef.current !== key) {
+          arrivedRef.current = key;
+          sceneRef.current?.say('hero', b.arrival);
+          asideRef.current({ text: b.arrival, voice: 'player' });
+        }
+      },
       onSenses: (on) => {
         setSenses(on);
         if (on) remarkRef.current();
@@ -2401,6 +2418,7 @@ export default function Rpg({ lang, standalone = false }: { lang: Lang; standalo
         ...(d.meet && { meet: d.meet }),
         ...(d.free && { own: true as const }),
         ...(d.to && { to: d.to }),
+        ...foundAndMissed(b, seenRef.current, askedCluesRef.current, witnessHeardRef.current),
       };
       // Said to someone else (a typed line, `freeLine.ts`): they answer it.
       const by = (d.to && (b.witness?.npc.name === d.to ? b.witness.npc : charactersRef.current.find((c) => c.name === d.to))) || b.npc;

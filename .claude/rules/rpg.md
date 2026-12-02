@@ -481,8 +481,9 @@ journal; it waits for an open dialogue to close before its six seconds start, so
 while the reply is being read is not missed. A resumed save is not announced. `navigator.vibrate`
 buzzes where it exists, which is not iOS.
 
-**The branching's shape is the game's, not the model's** (`planDecisions`): the opening always
-forks two ways into jobs of different kinds; beat 2 forks two ways, sometimes with a third that
+**The branching's shape is the game's, not the model's** (`planDecisions`): the opening goes on
+one way about half the time (since 2 Dec 2026, *A step is not a fork*, below) and otherwise forks two
+ways into jobs of different kinds; beat 2 forks two ways, sometimes with a third that
 ends it; beat 3 goes on once or ends; beat 4 only ends, two or three ways. What each decision leads
 to — slay (1–4), collect (2–5) or talk (go and meet someone), drawn 40/30/30 by `pickJob` — is
 told to the model as given, so a decision's label describes what the next beat really asks. Left
@@ -628,11 +629,13 @@ the model is told** (`drawMood` in `quest.ts`, once per quest in `startQuest`, k
   greyness", which only it still gets). `TONE_LINES` replaces the one line every quest used to get,
   and the inspiration comes from the tone's own list (`seedFor`; `SEEDS` is the grim one's — a
   grieving widow does not start a comedy).
-- **A tie to the past** (`TIES`, 65/20/15): `fresh` — the chronicle may show in a passing remark,
+- **A tie to the past** (`TIES`, 55/15/15/15 since 2 Dec 2026; it was 65/20/15 without `echo`): `fresh` — the chronicle may show in a passing remark,
   nothing built on it, the opening npc someone new; `place` — one step passes through a place from
   before this quest (the prompt names those, i.e. the places no step of this quest has been to);
-  `person` — one living person already met takes part, with a new trouble of their own. A tie is
-  drawn only to what the world has (no places, no `place`). Every quest is told it is NOT a sequel.
+  `person` — one living person already met takes part, with a new trouble of their own; `echo` — one
+  decision from the chronicle comes back as its consequence, said plainly once by someone who lived with
+  it (*A step is not a fork*, below). A tie is drawn only to what the world has (no places, no `place`;
+  no chronicle for this world, no `echo`). Every quest is told it is NOT a sequel.
 - **Old places stay standing either way** (the atlas, above), listed to every beat; untied, the
   prompt says they are never required, and a place this quest itself built may always be returned to.
 - **A name is one person's** (`NAMES ALREADY TAKEN`, every living and dead name): a new character
@@ -652,6 +655,38 @@ the model is told** (`drawMood` in `quest.ts`, once per quest in `startQuest`, k
 - **In the console** the beat's headline says `beat 1 (comic · fresh)`, the prompt under it has the
   lines, `window.rpg.state()` has `mood` and `dead`, and Sentry Logs `rpg.quest` carry `tone`/`tie`.
   A quest from before it has no mood and is written as a grim one of its own.
+
+## A step is not a fork, and the hero does not know what waits
+
+Owner, 2 Dec 2026, after Olgierd's decision promised "bestie" nothing had mentioned and the question why
+confrontations are drawn in the choices: "in games like The Witcher it is not always a talk with an npc and a
+decision at the end; this scheme is very rigid". The research is a Claude Doc in the thread *Pokaż dialog z
+Felicjanem* ("Jak zbudowane są questy w Wiedźminie 3 i Hogwarts Legacy"); he said "wdrażaj to z artefaktu",
+and these are its five directions:
+
+- **Not every step ends in a choice.** `planDecisions(0)` gives one way on about half the time; with one decision
+  the prompt says there is nothing to choose and the label is the hero simply taking it up.
+- **The task is revealed on arrival.** The kind of a slay or collect step is still drawn before the model is asked
+  (the reason in *A quest is written one beat at a time*), but the decision that leads there says only where the
+  hero goes and why, never foes, intruders, fighting, chasing off, killing, hunting or gathering, and neither does
+  its consequence. The step itself is told THE HERO DID NOT KNOW WHAT WAITS HERE, with the label they set out
+  with, so the job follows from the story and its clues are traces of it. The first wording gave an example ("I
+  will look into the old tunnel") and 8 of 14 labels went to a tunnel; it now asks for a place or thing from the
+  conversation instead. A talk decision is unchanged, since whom you go to meet is the point of it.
+- **A step of several scenes.** A slay or collect step writes `arrival` (`Beat.arrival`, ≤12 words, spoken,
+  refused when narrated): the hero mutters it on first seeing the place, over their head and in their voice
+  (`onArrive` in `Rpg.tsx`, once per step by `arrivedRef`, never over the intro since it goes through `asideRef`).
+- **A choice made in deed.** `foundAndMissed` puts on the step what the hero examined (clues, and whether the npc
+  was asked about one; the witness heard) and what they walked past (`StepRecord.found`/`missed`, 300 characters,
+  the demo accepts both). The next prompt lists them as "looked into" and "passed by" and says one may give an
+  edge or come back against the hero, quietly.
+- **Delayed consequences.** The tie `echo` (above), drawn only once the world has a chronicle
+  (`drawMood`'s `quests`, from `loadChronicle` of the world).
+
+Measured on the nine Polish production worlds, two openings each and a second step after the first job decision,
+`FAST_MODEL` at low thinking: 18 of 18 openings parsed and 11 of 12 second steps; 12 of 18 openings had one way
+on; of 14 decisions leading to a slay or collect, 2 named what waited, both a creature the npc had already spoken
+of; 11 of 11 second steps had an `arrival` ("Rdza i słona woda. Coś tu pękło.").
 
 ## A meeting is with whom the hero went to meet
 

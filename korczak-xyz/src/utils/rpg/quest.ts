@@ -230,6 +230,11 @@ export interface Beat {
    * before the lines, handed to the typed-line prompt. Absent in beats from before it.
    */
   hides?: string;
+  /**
+   * What the hero mutters on first seeing the place of a slay or collect step, before anyone speaks (owner,
+   * 2 Dec 2026: a step is several scenes, and the hero did not know what waited there). Absent without a job.
+   */
+  arrival?: string;
   /** Talk that changes nothing: lore, a rumour, a joke. */
   smallTalk: DialogueOption[];
   decisions: Decision[];
@@ -267,6 +272,10 @@ export interface StepRecord {
   to?: string;
   /** The step's job was left undone: the hero typed a course of their own before finishing it. */
   left?: true;
+  /** What the hero looked into at the place: clues examined, the witness heard (`foundAndMissed`). */
+  found?: string;
+  /** What the hero walked past at the place: clues never examined, a witness never spoken to. */
+  missed?: string;
 }
 
 /** A finished quest, as every later quest is told it. */
@@ -324,8 +333,11 @@ export interface BeatContext {
  */
 export const TONES = ['light', 'comic', 'adventure', 'grim'] as const;
 export type Tone = (typeof TONES)[number];
-/** How the quest touches the world's past: not at all, through a place already standing, or a person already met. */
-export const TIES = ['fresh', 'place', 'person'] as const;
+/**
+ * How the quest touches the world's past: not at all, through a place already standing, a person already met,
+ * or a decision of an earlier quest coming back as its consequence (`echo`, 2 Dec 2026).
+ */
+export const TIES = ['fresh', 'place', 'person', 'echo'] as const;
 export type Tie = (typeof TIES)[number];
 export interface QuestMood {
   tone: Tone;
@@ -334,7 +346,7 @@ export interface QuestMood {
 
 const TONE_WEIGHTS: Record<Tone, number> = { light: 25, comic: 20, adventure: 25, grim: 30 };
 /** Most quests are their own story; a crossing with the past is the exception. */
-const TIE_WEIGHTS: Record<Tie, number> = { fresh: 65, place: 20, person: 15 };
+const TIE_WEIGHTS: Record<Tie, number> = { fresh: 55, place: 15, person: 15, echo: 15 };
 
 function weighted<T extends string>(weights: Partial<Record<T, number>>, rand: () => number): T {
   const entries = Object.entries(weights) as [T, number][];
@@ -346,11 +358,12 @@ function weighted<T extends string>(weights: Partial<Record<T, number>>, rand: (
 }
 
 /** A quest's tone and tie, drawn at its start: a tie only to what the world already has. */
-export function drawMood(past: { places: number; people: number }, rand: () => number = Math.random): QuestMood {
+export function drawMood(past: { places: number; people: number; quests?: number }, rand: () => number = Math.random): QuestMood {
   const tone = weighted(TONE_WEIGHTS, rand);
   const ties: Partial<Record<Tie, number>> = { fresh: TIE_WEIGHTS.fresh };
   if (past.places > 0) ties.place = TIE_WEIGHTS.place;
   if (past.people > 0) ties.person = TIE_WEIGHTS.person;
+  if ((past.quests ?? 0) > 0) ties.echo = TIE_WEIGHTS.echo;
   return { tone, tie: weighted(ties, rand) };
 }
 
@@ -418,6 +431,32 @@ export function heardAside(
   return parts.join(' | ').slice(0, HEARD_MAX);
 }
 
+/** How much of what the hero looked into or passed by is kept per step. */
+export const FOUND_MAX = 300;
+
+/**
+ * A choice made in deed (owner, 2 Dec 2026, from the quest-structure doc): what the hero examined at the place
+ * and what they walked past, so the next step may reward the one and make the other come back.
+ */
+export function foundAndMissed(
+  b: Beat,
+  seen: Iterable<number>,
+  askedClues: Iterable<number>,
+  witnessHeard: boolean,
+): { found?: string; missed?: string } {
+  const looked = new Set(seen);
+  const asked = new Set(askedClues);
+  const found: string[] = [];
+  const missed: string[] = [];
+  b.clues.forEach((c, i) => {
+    if (looked.has(i)) found.push(asked.has(i) ? `${c.name} (and asked ${b.npc.name} about it)` : c.name);
+    else missed.push(c.name);
+  });
+  if (b.witness) (witnessHeard ? found : missed).push(`${b.witness.npc.name}, who was there`);
+  const cut = (xs: string[]) => xs.join('; ').slice(0, FOUND_MAX);
+  return { ...(found.length > 0 && { found: cut(found) }), ...(missed.length > 0 && { missed: cut(missed) }) };
+}
+
 /** How much of what else was heard is kept per step, as the game sends it and the demo accepts it. */
 export const HEARD_MAX = 1200;
 /** How much of a step's story is kept (it was 300, which cut the elder off mid-word). */
@@ -480,7 +519,8 @@ function distinctJobs(n: number, random: () => number): Job[] {
  */
 export function planDecisions(index: number, random: () => number = Math.random): (Job | null)[] {
   if (index >= MAX_BEATS - 1) return random() < 0.5 ? [null, null] : [null, null, null];
-  if (index === 0) return distinctJobs(2, random);
+  // Not every step is a fork (2 Dec 2026): half the openings have one way on, the hero simply taking it up.
+  if (index === 0) return random() < 0.5 ? distinctJobs(1, random) : distinctJobs(2, random);
   if (index === 1) return random() < 0.5 ? distinctJobs(2, random) : [...distinctJobs(2, random), null];
   return [...distinctJobs(1, random), null];
 }
@@ -667,6 +707,14 @@ function tieLines(tie: Tie): string[] {
       'with a new trouble of their own, not the old one continued.',
     ];
   }
+  if (tie === 'echo') {
+    return [
+      own,
+      'It crosses the past in one way only: ONE decision from THE WORLD REMEMBERS comes back as its consequence,',
+      'months on — something the hero chose then has grown into this trouble or into a help. Someone who lived with',
+      'that consequence says it plainly, in their own words, once; the quest is about the new trouble, not the old one.',
+    ];
+  }
   return [own, 'The past may show at most in a passing remark or a rumour; do not build on it.'];
 }
 
@@ -829,6 +877,10 @@ function thisStep(ctx: BeatContext, hub: string): string[] {
         ? 'THIS STEP: the hero must defeat a single dangerous foe at the place — a creature, machine, spirit, whatever this world fears — bigger than a common one (size 1.5 to 2). Count 1, given.'
         : `THIS STEP: the hero must defeat ${job.count} hostile foes at the place. Count ${job.count}, given; choose foes that belong to this world, the place and the story.`
       : `THIS STEP: the hero must gather ${job.count} things lying at the place. Count ${job.count}, given; choose what suits this world and the story.`,
+    `THE HERO DID NOT KNOW WHAT WAITS HERE: they set out with "${ctx.history.at(-1)?.chose ?? ''}", not to fight or gather.`,
+    'Make the job follow from the story: what they find at the place is what the last step was about, and the',
+    'clues here are its traces (tracks, damage, something dropped). The npc speaks of it once the job is done.',
+    'A STEP OF SEVERAL SCENES: the hero arrives and sees it ("arrival"), deals with it, looks around, then talks.',
     ...where,
     `${npc} They are at the place and speak once the job is done.`,
     `What the targets look like ("look"): shape is one of ${list(shapes)}; a "#rrggbb" colour; size 0.5 to 2.`,
@@ -1027,6 +1079,8 @@ export function beatPrompt(ctx: BeatContext): string {
       lines.push(
         `${i + 1}. At ${s.placeName ?? world.hub}${s.done ? `, where the hero ${s.done}` : s.left ? ', where the hero left the job undone' : ''}, ${s.npcName}: ${s.situation}`,
         ...(s.heard ? [`   Also heard there: ${s.heard}`] : []),
+        ...(s.found ? [`   The hero looked into: ${s.found}`] : []),
+        ...(s.missed ? [`   The hero passed by: ${s.missed}`] : []),
         `   The hero decided${s.own ? ' in their own words' : ''} (said to ${s.to ?? s.npcName}): "${s.chose}" — ${s.consequence}`,
         ...(s.meet ? [`   and set out to meet: ${meetingWords(s.meet)}`] : []),
       );
@@ -1041,6 +1095,13 @@ export function beatPrompt(ctx: BeatContext): string {
     }
     lines.push(
       `Now write step ${ctx.index + 1} of at most ${MAX_BEATS}. It follows directly from the last decision and honours it.`,
+      ...(ctx.history.some((s) => s.found || s.missed)
+        ? [
+            'What the hero did counts as much as what they said: something they looked into may give them an edge here',
+            '(they recognise a mark, they know a name), something they passed by may come back against them. Use one of',
+            'these if it fits, quietly, without pointing at it.',
+          ]
+        : []),
       '',
     );
   }
@@ -1049,11 +1110,18 @@ export function beatPrompt(ctx: BeatContext): string {
   lines.push(`THE DECISIONS that end this step: exactly ${ctx.plan.length}, in this order. Each one is given:`);
   ctx.plan.forEach((next, i) => {
     lines.push(
-      next
-        ? `${i + 1}. leads on to a step of ${jobWords(next)}: write it as a course of action the hero takes, not what it will turn up.`
-        : `${i + 1}. ENDS the quest: its "reply" is the epilogue, how it ends for everyone involved.`,
+      !next
+        ? `${i + 1}. ENDS the quest: its "reply" is the epilogue, how it ends for everyone involved.`
+        : next.kind === 'talk'
+          ? `${i + 1}. leads on to a step of ${jobWords(next)}: write it as a course of action the hero takes, not what it will turn up.`
+          : `${i + 1}. leads on to a step whose task the hero does not know yet (the game has drawn it: ${jobWords(next)}). The label says only WHERE the hero goes and WHY, in their own words and naming a place or thing from this conversation; never foes, intruders, fighting, chasing off, killing, hunting or gathering, nor does its consequence.`,
     );
   });
+  if (ctx.plan.length === 1) {
+    lines.push(
+      'With one decision there is nothing to choose here: its label is the hero simply taking it on or setting off, short and in their own manner.',
+    );
+  }
   lines.push(...TONE_LINES[mood.tone], 'Never two decisions that are two ways of saying the same thing.', '');
   lines.push(
     'HOW IT IS TOLD. This is a conversation with a real person, not a briefing, and the hero walked into the middle',
@@ -1162,6 +1230,9 @@ export function beatPrompt(ctx: BeatContext): string {
         ? '  "targetProp": string (IN ENGLISH whatever the language above, at most 20 words: one of them alone as it looks, for a 3D model — "a gaunt drowned man with grey-green skin, rags and weeds in his hair", "a fat grey rat the size of a dog with yellow teeth and a bald tail"; it must be the look\'s shape),'
         : '',
     '  "hides": string (IN ENGLISH, one sentence, for the storyteller only, never shown: what the npc will not volunteer and what brings it out — a clue, the witness, or pressing),',
+    ctx.job && ctx.job.kind !== 'talk'
+      ? '  "arrival": string (what the hero mutters on first seeing the place and what is there, at most 12 words, spoken, no explanation),'
+      : '',
     '  "objectiveText": string (one line for the journal: what to do in this step),',
     ctx.job && ctx.job.kind !== 'talk'
       ? '  "waitingLine": string (what the npc says if talked to before the job is done: short, and never the greeting again),'
@@ -1562,6 +1633,7 @@ export function parseBeat(reply: string, ctx: BeatContext): Beat | null {
     // A beat with no job never says it, so it is not filled in with the greeting (which then read twice in the console).
     waitingLine: text(r.waitingLine) ?? (job ? greeting : ''),
     ...(text(r.hides, 300) ? { hides: text(r.hides, 300)! } : {}),
+    ...(job && text(r.arrival, 140) && !narrated(text(r.arrival, 140)!, npc.name) ? { arrival: text(r.arrival, 140)! } : {}),
     smallTalk,
     decisions,
     ...(dead.length > 0 && { dead }),

@@ -242,6 +242,8 @@ function step(value: unknown): StepRecord {
     ...(r.own === true && { own: true as const }),
     ...(text(r.to, 60) && { to: text(r.to, 60) }),
     ...(r.left === true && { left: true as const }),
+    ...(text(r.found, 300) && { found: text(r.found, 300) }),
+    ...(text(r.missed, 300) && { missed: text(r.missed, 300) }),
   };
 }
 

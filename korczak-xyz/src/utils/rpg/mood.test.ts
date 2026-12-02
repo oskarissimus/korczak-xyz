@@ -34,17 +34,22 @@ describe('drawMood', () => {
   });
 
   it('leaves most quests their own story, and draws every tone', () => {
-    const ties = { fresh: 0, place: 0, person: 0 };
+    const ties = { fresh: 0, place: 0, person: 0, echo: 0 };
     const tones = new Set<string>();
     for (let i = 0; i < 2000; i++) {
-      const m = drawMood({ places: 3, people: 5 });
+      const m = drawMood({ places: 3, people: 5, quests: 2 });
       ties[m.tie] += 1;
       tones.add(m.tone);
     }
-    expect(ties.fresh).toBeGreaterThan(1100);
+    expect(ties.fresh).toBeGreaterThan(950);
     expect(ties.place).toBeGreaterThan(200);
+    expect(ties.echo).toBeGreaterThan(200);
     expect(ties.person).toBeGreaterThan(150);
     expect([...tones].sort()).toEqual(['adventure', 'comic', 'grim', 'light']);
+  });
+
+  it('echoes an old decision only when there is a chronicle', () => {
+    for (let i = 0; i < 300; i++) expect(drawMood({ places: 3, people: 5 }).tie).not.toBe('echo');
   });
 
   it('never ties to a place when there is none', () => {
