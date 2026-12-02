@@ -426,8 +426,17 @@ Four things about the prompt are load-bearing:
   reader's whole M2 leg as shut. `closedFromRunningStretches` (`extract.ts`) now computes that
   answer from the station table — a list of intervals is not a comprehension task — and
   `readingUpdate` takes it over the model's whenever the sentence pairs off cleanly on one line.
-  Recognised: *"w (dwóch) pętlach: A – B, C – D"* and *"na trasie skróconej: A – B"*. Anything it
-  cannot pair exactly is left to the model. `EXTRACTOR_VERSION` is at **3** for it.
+  Recognised: *"w (dwóch) pętlach: A – B, C – D"*, *"na trasie skróconej: A – B"* and, since 2 Dec
+  2026, *"kursują na trasach A – B i C – D"*. Anything it cannot pair exactly is left to the model.
+  `EXTRACTOR_VERSION` is at **3** for it.
+
+  The third phrasing was the second false push of this kind: *"M2 kursują na trasach Bemowo – Dw.
+  Wileński i Targówek Mieszkaniowy – Bródno"* closes Szwedzka alone, and the model returned Płocka
+  through Stadion Narodowy, so readers with a central M2 route were told their stations were shut.
+  Only the plural *trasach*, and only after *kursuj…* with no *nie*: the same notice then says
+  *"Uruchomiono autobusową linię Za Metro na trasie: Dw. Wileński 04 – …"*, a bus route. That one
+  item was corrected in Firestore by hand rather than by bumping the version, since a corpus-wide
+  re-read can move old items between route and line level.
 
   Re-reading on a version bump cannot re-alert — `alertIdFor` keys on `contentHash`, the prose,
   which a second reading does not touch. A *corrected* reading that moves an item between route and

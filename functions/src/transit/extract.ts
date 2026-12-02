@@ -383,8 +383,15 @@ export function parseWhen(value: unknown, publishedAt: number): number | null {
  *
  * Nothing in that sentence needs reading comprehension. It is a list of intervals on a line whose
  * order this app already holds, and the closed stations are the complement — so it is computed.
- * Two phrasings are recognised, both naming what runs: *"w (dwóch) pętlach: A – B, C – D"* and
- * *"(kursuje) na trasie skróconej: A – B"*. Within that sentence every station name is found in
+ * Three phrasings are recognised, all naming what runs: *"w (dwóch) pętlach: A – B, C – D"*,
+ * *"(kursuje) na trasie skróconej: A – B"* and *"kursują na trasach A – B i C – D"*.
+ *
+ * The third cost a false push on 2 Dec 2026: *"pociągi linii metra M2 kursują na trasach Bemowo –
+ * Dw. Wileński i Targówek Mieszkaniowy – Bródno"* closes Szwedzka alone, and the model read it as
+ * Płocka through Stadion Narodowy, the stations nowhere near the gap. Only the plural *trasach* is
+ * taken, and only after *kursuj…* without *nie*: the same notices go on to say *"Uruchomiono
+ * autobusową linię Za Metro na trasie: Dw. Wileński 04 – …"*, which names a bus route, not a
+ * running stretch of the line. Within that sentence every station name is found in
  * order and paired off, and the answer stands only when the names pair up exactly and all lie on
  * one line. Anything else — an odd count, a name on another line, a gap of nothing — is null, and
  * the model's reading stands as it did before this existed.
@@ -444,7 +451,10 @@ export function closedFromRunningStretches(text: string, lines: readonly MetroLi
  * from the one in `Dw. Gdański`, which WTP writes inside exactly these sentences.
  */
 function runningStretchSentence(text: string): string | null {
-  const match = /(?:p[eę]tl\p{L}*|na\s+tras\p{L}*\s+skr[oó]con\p{L}*)\s*:?/iu.exec(text);
+  const match =
+    /(?:p[eę]tl\p{L}*|na\s+tras\p{L}*\s+skr[oó]con\p{L}*|(?<!\bnie\s+)kursuj\p{L}*\s+(?:tylko\s+)?na\s+trasach)\s*:?/iu.exec(
+      text,
+    );
   if (!match) return null;
   // WTP's markdown-ish articles put the list on its own line after the colon.
   const rest = text.slice(match.index + match[0].length).replace(/^\s+/, '');

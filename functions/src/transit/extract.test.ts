@@ -290,6 +290,27 @@ describe('closedFromRunningStretches', () => {
     expect(closedFromRunningStretches(text, ['M2'])).toEqual(['Bemowo', 'Ulrychów']);
   });
 
+  // The 2 Dec 2026 notice, word for word: the model closed Płocka … Stadion Narodowy and pushed it.
+  const twoRoutes =
+    'Z przyczyn technicznych pociągi linii metra M2 kursują na trasach Bemowo – Dw. Wileński i ' +
+    'Targówek Mieszkaniowy – Bródno.\n\nUruchomiono autobusową linię Za Metro na trasie:\n\n' +
+    'Dw. Wileński 04 – Al. Solidarności – Gorzykowska – Myszkowska – Barkocińska – Ossowskiego – ' +
+    'Metro Targówek Mieszkaniowy 02.\n\nPrzepraszamy za utrudnienia';
+
+  it('reads "kursują na trasach A – B i C – D" as running, closing only the gap', () => {
+    expect(closedFromRunningStretches(twoRoutes, ['M2'])).toEqual(['Szwedzka']);
+  });
+
+  it('overrides the 2 Dec model reading that shut the city centre', () => {
+    const notice = item({ title: 'Utrudnienia w komunikacji: M2', article: twoRoutes });
+    const wrong = ['Płocka', 'Rondo Daszyńskiego', 'Rondo ONZ', 'Świętokrzyska', 'Nowy Świat-Uniwersytet', 'Centrum Nauki Kopernik', 'Stadion Narodowy'];
+    expect(readingUpdate(notice, { lines: ['M2'], closedStops: wrong }, NOW).closedStops).toEqual(['Szwedzka']);
+  });
+
+  it('does not take "nie kursują na trasach" for a running stretch', () => {
+    expect(closedFromRunningStretches('Pociągi nie kursują na trasach Bemowo – Dw. Wileński.', ['M2'])).toBeNull();
+  });
+
   it('leaves a closed-stretch notice to the model', () => {
     expect(closedFromRunningStretches(item().body!, ['M1'])).toBeNull();
   });
