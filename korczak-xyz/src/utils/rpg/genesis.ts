@@ -759,7 +759,7 @@ function finish(lines: string[], ctx: GenesisContext, language: string, target: 
     '    fitting this world, its people and how far technology goes here — a blade, club, axe, hammer, mace,',
     '    staff, spear, wrench, crowbar, bone or crystal, whatever belongs; one object, its materials and',
     '    colours, nothing worn; "a short broad bronze sword with a leather-wrapped grip"),',
-    '  "weaponLength": number (that weapon\'s whole length in metres: a dagger 0.35, a sword 0.9, a staff 1.8),',
+    '  "weaponLength": number (that weapon\'s whole length in metres: a wand 0.35, a dagger 0.35, a sword 0.9, a staff 1.8),',
     '  "music": string (IN ENGLISH too, at most 25 words: this world\'s background score for a music model —',
     '    genre, instruments, tempo, era and feel, no artist or franchise names; "slow dark folk, hurdy-gurdy,',
     '    frame drum and low fiddle drones, 70 BPM, misty and earthy"),',

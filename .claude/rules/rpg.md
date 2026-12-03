@@ -1687,6 +1687,10 @@ content-hashed and immutable.
   `weaponLength` and the fist closes `weaponGrip` above the bottom: 12 cm, or a third up a staff or
   spear over 1.6 m. ~$0.054 with a Gemini key. The scene's hand frame (`HandGrip`: grip point, blade
   line, metres-to-hand scale) is worked out once per body (`gripSword`) and `placeWeapon` puts in it
+  — the scale is **measured, never assumed** (`handScale`: the body's world scale over the hand's),
+  because a Meshy body is stood at its height by a scaled group above its bones and the old fixed 1
+  made every weapon ~1.8× too long and thick (owner, 3 Dec 2026: a wand like a club); NPCs' tools
+  (`holdTool`) go through the same function —
   whatever is held: the world's weapon, **nothing while it is made**, the kit's bronze sword in the
   classic world, without a fal key and once the weapon failed this session (`weaponModelMayCome`).
   It is a `piece` in the start's loading bar and a `fal` row in the console like any other.

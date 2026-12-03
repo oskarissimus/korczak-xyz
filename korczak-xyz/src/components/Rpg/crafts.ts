@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import type { Craft, Tool } from '../../utils/rpg/craft';
 import type { Rig } from './characters';
 import { surfaceMat } from './surfaces';
+import { handScale } from './heldWeapon';
 
 const metal = new THREE.MeshStandardMaterial({ color: 0x3a3c40, metalness: 0.3, roughness: 0.55 });
 const steel = new THREE.MeshStandardMaterial({ color: 0xa8aeb6, metalness: 0.3, roughness: 0.35 });
@@ -215,7 +216,9 @@ export function holdTool(rig: Rig, tool: THREE.Object3D): boolean {
     const rest = new THREE.Quaternion();
     if (skinned && i >= 0) new THREE.Matrix4().copy(skinned.skeleton.boneInverses[i]).invert().decompose(new THREE.Vector3(), rest, new THREE.Vector3());
     along = new THREE.Vector3(0, 0, 1).applyQuaternion(rest.invert()).normalize();
-    grip = new THREE.Vector3(0, 0.08, 0);
+    // A Meshy body is scaled up to its height above the bones, so the tool is scaled back down.
+    scale = handScale(rig, hand);
+    grip = new THREE.Vector3(0, 0.08 * scale, 0);
   } else {
     const index = rig.model.getObjectByName('index_01_r');
     const pinky = rig.model.getObjectByName('pinky_01_r');

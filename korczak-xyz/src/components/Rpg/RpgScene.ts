@@ -30,7 +30,7 @@ import { People, PERSON_HEIGHT, STAGE_RANK, type Body, type Rigger } from './peo
 import { breakTiling, cutOut, seamless, surfaceMat } from './surfaces';
 import { dressCreature, disposeCreature, moveCreature, prepareCreature, type CreatureBody } from './creatureBody';
 import { disposeHubModel, disposeTreeParts, FOREST_FIT, hubFit, loadForestTree, loadHubModel, type TreePart } from './hubModels';
-import { loadWeapon } from './heldWeapon';
+import { handScale, loadWeapon } from './heldWeapon';
 import { weaponGrip } from '../../utils/rpg/weapon';
 import type { Spinner } from './landmark';
 import { hologram, personHologram, type Hologram } from './hologram';
@@ -164,7 +164,7 @@ interface HandGrip {
   grip: THREE.Vector3;
   /** The way the blade leaves the fist, a unit vector. */
   along: THREE.Vector3;
-  /** Metres to the hand's units: 100 in the kit's centimetre rig, 1 in a generated one. */
+  /** Metres to the hand's units: 100 in the kit's centimetre rig, 1/stand in a Meshy one (`handScale`). */
   scale: number;
 }
 
@@ -2592,7 +2592,11 @@ export class RpgScene {
     const rest = new THREE.Quaternion();
     if (skinned && i >= 0) new THREE.Matrix4().copy(skinned.skeleton.boneInverses[i]).invert().decompose(new THREE.Vector3(), rest, new THREE.Vector3());
     const along = new THREE.Vector3(0, 0, 1).applyQuaternion(rest.invert()).normalize();
-    return { rig, hand, grip: new THREE.Vector3(0, 0.08, 0), along, scale: 1 };
+    // Metres to the hand's units. Not 1: a Meshy body is stood up at the hero's height by scaling a
+    // group above its bones (`buildMeshy`), ~1.8× for a TRELLIS model a metre tall, and a weapon put in
+    // at scale 1 came out that much too long and too thick (owner, 3 Dec 2026, over a wand like a club).
+    const scale = handScale(rig, hand);
+    return { rig, hand, grip: new THREE.Vector3(0, 0.08 * scale, 0), along, scale };
   }
 
   /**

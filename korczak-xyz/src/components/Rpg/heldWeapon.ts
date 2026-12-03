@@ -10,6 +10,18 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { loadLandmarkBytes } from '../../utils/rpg/landmark3d';
 import { weaponAxis } from '../../utils/rpg/weapon';
 import { dropFloor } from './hubModels';
+import type { Rig } from './characters';
+
+/**
+ * Metres to a hand's own units, measured against the body it belongs to: whatever scales the bones
+ * on the way down from the person's group (a Meshy body's stand, the kit's 0.01 armature) is undone,
+ * and whatever scales the whole person (a child, a giant) is kept, so a sword stays in proportion.
+ */
+export function handScale(rig: Rig, hand: THREE.Object3D): number {
+  const body = rig.model.getWorldScale(new THREE.Vector3()).x;
+  const own = hand.getWorldScale(new THREE.Vector3()).x;
+  return own > 1e-9 ? body / own : 1;
+}
 
 export async function loadWeapon(url: string, length: number): Promise<THREE.Group> {
   const bytes = await loadLandmarkBytes(url);
