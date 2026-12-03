@@ -1285,7 +1285,9 @@ content-hashed and immutable.
     Two things had to hold and neither did. *Talking needs no body*: `nearestNpc` used to skip a
     character whose group was empty, so whoever stood waiting for their model could not be spoken
     to and the beat could not end; now anyone the quest has put there can be, and the marker's beam
-    says where. *Waiting ends when the model cannot come*: `bodyFor` waits only while
+    says where. **Since 3 Dec 2026 a hologram cannot be talked to again** (*Something on its way is a
+    hologram*, below), and what keeps a beat from hanging is its time limit, after which the kit
+    stands there; the beam over a character is gone. *Waiting ends when the model cannot come*: `bodyFor` waits only while
     `personModelMayCome` (`landmark3d.ts`) — not when this session's try for that person failed, and
     not when fal.ai refused the key for people. Both cases made `ensurePersonModel` return without
     calling anyone back, so the first person refused got the kit through `onError` and everyone
@@ -1348,6 +1350,27 @@ content-hashed and immutable.
     can be made, a person already standing as their static model stays so** rather than turning into
     the kit; before their model has shown (it would not load, or is not one person) it is the kit as
     before. The lab's `People.template` still gives the best rig in one go.
+  - **Something on its way is a hologram** (owner, 3 Dec 2026, variant 1 of five mockups in
+    `rpg/asset-spinner/` in the project files: "just a loading like 1, the same for assets as for
+    NPCs, scaled to their size, so the player knows something is about to load and appear there; no
+    caption over it, no interaction at all, and nobody should be able to tell it will be a person").
+    `components/Rpg/hologram.ts`: a pale-blue wire cylinder the size of what is coming, with a bright
+    ring sweeping up and down it, additive and shadowless, its materials shared. It stands for a
+    person whose body is `wait` or whose model has not shown its first stage (`Npc.holo`, the hero's
+    `heroHolo`) — **the stickman stage is no longer shown**, the hologram is what stands until the
+    still model does — for every hub spot under a layout whose slot has no model yet and did not fail
+    (`refreshHubHolos`, sized by `hubFit` with the sizes `setHubModels` was given, × `SIZE_BIAS`), for
+    each spot of a bare place's piece until it stands or fails to load (sized by the beat's
+    `assets[i].size`), and for the things to gather while `item.wait` (`itemHolos`). The forest gets
+    none. A person who is a hologram has no name tag, is skipped by `nearestNpc` (so E and the touch
+    button offer nothing) and does not fall. A wait the kit or a failure ends drops it at once, and
+    **every hologram gives up after `HOLO_LIMIT_MS` (4 min)** (`expireHolograms`, every 2 s): a person
+    then stands as the kit and can be talked to, the hero as the ranger, a spot is bare ground again;
+    a model that comes later still replaces the kit (`keep` covers `kit` → model). Clues keep their
+    block until their model: they are still examined while it is made.
+    **The golden beam stands over places only** (same message: "the yellow marking of a quest's
+    character goes, loaded or not"): `setMarker` hides it when the target is a character; the compass
+    and the senses' trail still lead there.
   - **How long each stage took is measured** (owner, same message: "we should have a metric for the
     rigging time"). Each is kept on the rig's job (`rigStage` in `utils/rpg/rigging.ts`: ms from the
     ask to the stickman, the static model, the quick rig, the full rig). The Start tab's rig line has

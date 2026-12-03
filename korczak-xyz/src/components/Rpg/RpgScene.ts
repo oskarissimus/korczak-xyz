@@ -33,10 +33,11 @@ import { disposeHubModel, disposeTreeParts, FOREST_FIT, hubFit, loadForestTree, 
 import { loadWeapon } from './heldWeapon';
 import { weaponGrip } from '../../utils/rpg/weapon';
 import type { Spinner } from './landmark';
+import { hologram, personHologram, type Hologram } from './hologram';
 import { DEAD_TREES, GROUND_COVER, HOUSE_RADIUS, TREES, WorldKit, mergeStatic, type HouseKind } from './world';
 import { CLASSIC_LOOK, type HubSize, type HubSizes, type WorldLook } from '../../utils/rpg/genesis';
 import { HUB_SLOTS, isForestVariant, loadLandmarkBytes, onPersonModelStart, type HubSlot } from '../../utils/rpg/landmark3d';
-import { SPAWN_AT, VILLAGE_STANDS, type HubLayout } from '../../utils/rpg/hubLayout';
+import { SIZE_BIAS, SPAWN_AT, VILLAGE_STANDS, type HubLayout } from '../../utils/rpg/hubLayout';
 import { DAYLIGHT, HAZE, LIGHT_GAIN, recolor, Sky, stars, Weather } from './atmosphere';
 import { DEFAULT_QUALITY, FrameRecorder, type FrameStats, type FrameWindow, type Quality } from './frames';
 import { SENSES_SECONDS, SensesView, type SenseTarget } from './senses';
@@ -53,7 +54,7 @@ export type Prompt = 'talk' | 'pickup' | 'examine';
 
 /**
  * Who a person is drawn as: their fal.ai model (`url`, brought in stage by stage in `people.ts`), a
- * still stickman on the donor's skeleton while it is being made (`wait`; owner, 10 Nov 2026 — it was
+ * hologram while it is being made (`wait`, `hologram.ts`; owner, 3 Dec 2026 — a stickman from 10 Nov, it was
  * nothing at all before), or else Quaternius's kit — only where no model will ever come: the classic
  * world, a reader without a fal.ai key (owner, 28 Oct 2026: "no Quaternius characters"), and a model
  * that would not load.
@@ -299,6 +300,12 @@ interface Npc {
   station: { group: THREE.Group; obstacle: Obstacle } | null;
   /** The tool in hand, and the body it was put in: a new body (a remake, the kit) needs it again. */
   tool: { object: THREE.Object3D; rig: Rig } | null;
+  /**
+   * The hologram they stand as while their model is on its way (`hologram.ts`), and since when. While
+   * it stands they are only a promise: no name over the head, nothing E reaches, no fall.
+   */
+  holo: Hologram | null;
+  holoSince: number;
 }
 
 interface Place {
@@ -319,7 +326,7 @@ interface Place {
     trees: THREE.Group;
     treeObstacles: Obstacle[];
     /** Each piece's spots (place coordinates) and the obstacles they become once it stands. */
-    pieces: Map<number, { spots: { x: number; z: number; rot: number }[]; obstacles: Obstacle[] }>;
+    pieces: Map<number, { spots: { x: number; z: number; rot: number }[]; obstacles: Obstacle[]; holos: Hologram[]; since: number }>;
   };
 }
 
@@ -408,6 +415,15 @@ function humanoid(body: number, head: number, height = 1.8): THREE.Group {
 
 /** A body's want that is a model's URL, not nobody, a wait or the kit. */
 const isModel = (want: string) => want !== 'none' && want !== 'wait' && want !== 'kit';
+
+/**
+ * How long a hologram may stand before what it waits for is given up on (`expireHolograms`): longer
+ * than a world's whole start takes on a slow day (~3 min to the last of 15 pieces, measured 27 Oct
+ * 2026), short enough that a model fal.ai never sends does not hold a quest for good.
+ */
+const HOLO_LIMIT_MS = 4 * 60_000;
+/** A thing to gather's hologram: knee-high, as the block stood. */
+const ITEM_HOLO = { height: 0.9, width: 0.7 };
 
 export class RpgScene {
   private renderer: THREE.WebGLRenderer;
@@ -1542,6 +1558,7 @@ export class RpgScene {
         else s.obstacle.off = true;
       }
     }
+    this.refreshHubHolos();
     this.crowdDirty = true;
   }
 
@@ -1620,8 +1637,16 @@ export class RpgScene {
     sizes: HubSizes | undefined,
     onError: (slot: HubSlot, e: unknown) => void = () => {},
   ): Promise<void> {
+    this.hubSizes = sizes;
+    this.refreshHubHolos();
     await Promise.all(
-      HUB_SLOTS.filter((slot) => !isForestVariant(slot)).map((slot) => this.setHubModel(slot, urls[slot] ?? null, hubFit(slot, sizes)).catch((e) => onError(slot, e))),
+      HUB_SLOTS.filter((slot) => !isForestVariant(slot)).map((slot) =>
+        this.setHubModel(slot, urls[slot] ?? null, hubFit(slot, sizes)).catch((e) => {
+          this.hubFailed.add(slot);
+          this.refreshHubHolos();
+          onError(slot, e);
+        }),
+      ),
     );
   }
 
@@ -1632,6 +1657,8 @@ export class RpgScene {
     const wanted = url && `${url} ${fit.height}×${fit.width}`;
     if ((this.hubWanted[slot] ?? null) === wanted) return;
     this.hubWanted[slot] = wanted;
+    // Something new to load: it may come this time.
+    if (this.hubFailed.delete(slot)) this.refreshHubHolos();
     const token = (this.hubTokens[slot] = (this.hubTokens[slot] ?? 0) + 1);
     const clear = () => {
       const now = this.hubModels.get(slot);
@@ -1765,7 +1792,17 @@ export class RpgScene {
         // Nothing to walk into until the piece stands.
         const blocks = spots.map((s) => ({ x: s.x + x, z: s.z + z, r: 0, off: true }));
         obstacles.push(...blocks);
-        pieces.set(index, { spots, obstacles: blocks });
+        // A hologram on each spot, as big as the beat says the piece is, until it stands.
+        const size = spec.assets?.[index]?.size;
+        const holos = !size || this.placeModels.get(spec.name)?.has(index)
+          ? []
+          : spots.map((s) => {
+              const h = this.addHolo(hologram(size.height * SIZE_BIAS, size.width));
+              h.object.position.set(s.x, 0, s.z);
+              built.group.add(h.object);
+              return h;
+            });
+        pieces.set(index, { spots, obstacles: blocks, holos, since: performance.now() });
       }
       bareParts = { treeSpots: built.treeSpots ?? [], trees, treeObstacles: [], pieces };
     }
@@ -1805,12 +1842,20 @@ export class RpgScene {
   private async putUpPiece(place: Place, index: number, url: string, fit: { height: number; width: number }) {
     const piece = place.bare?.pieces.get(index);
     if (!piece || !piece.spots.length) return;
-    const model = await loadHubModel(url, fit);
+    let model;
+    try {
+      model = await loadHubModel(url, fit);
+    } catch (e) {
+      // It will not come: bare ground, as before.
+      this.dropPieceHolos(piece);
+      throw e;
+    }
     // Taken down, or built again, while it loaded.
     if (this.places.get(place.spec.name) !== place) {
       disposeHubModel(model.group);
       return;
     }
+    this.dropPieceHolos(piece);
     const group = new THREE.Group();
     group.name = `place-piece-${index}`;
     piece.spots.forEach((s, i) => {
@@ -1849,6 +1894,7 @@ export class RpgScene {
 
   /** A place out of the scene, and what was its own freed; kit pieces and the forest's trees share theirs. */
   private takeDown(place: Place) {
+    for (const piece of place.bare?.pieces.values() ?? []) this.dropPieceHolos(piece);
     this.scene.remove(place.group, place.path);
     place.group.traverse((o) => {
       // Kit pieces share their geometry and materials with every other copy.
@@ -1898,7 +1944,7 @@ export class RpgScene {
       this.obstacles.push(obstacle);
       this.scene.add(group);
       const routine = new Routine(name, about, { x: 0, z: 0 }, craft);
-      const created: Npc = { group, rig: null, color: new THREE.Color(color).getHex(), css: color, gender, want: 'none', token: 0, obstacle, spot: null, routine, craft, station: null, tool: null };
+      const created: Npc = { group, rig: null, color: new THREE.Color(color).getHex(), css: color, gender, want: 'none', token: 0, obstacle, spot: null, routine, craft, station: null, tool: null, holo: null, holoSince: 0 };
       npc = created;
       this.npcs.set(name, created);
     } else if (craft && craft !== npc.craft) {
@@ -2201,31 +2247,32 @@ export class RpgScene {
     if (want === npc.want) return;
     // One model for another (the console's remake): the old one stands until the new one moves.
     const swap = isModel(npc.want) && isModel(want);
-    // The stickman of the wait stays until the model's first stage replaces it.
-    const keep = swap || (npc.want === 'wait' && isModel(want));
+    // The hologram of the wait stays until the model's first stage replaces it, and so does the kit
+    // a wait that ran out put up (`expireHolograms`).
+    const keep = swap || ((npc.want === 'wait' || npc.want === 'kit') && isModel(want));
     npc.want = want;
     const token = ++npc.token;
     const current = () => this.npcs.get(name) === npc && npc.token === token;
     if (!keep) {
+      this.dropNpcHolo(npc);
       npc.group.clear();
       npc.rig = null;
     }
     if (want === 'wait') {
-      this.people.stickman(npc.gender, HEIGHT[npc.gender]).then(
-        (t) => {
-          if (current()) npc.rig = this.people.wear(npc.group, t);
-        },
-        () => {},
-      );
+      this.showNpcHolo(npc);
       return;
     }
     if (want !== 'kit') {
+      // Nothing standing yet: the hologram until the model stands.
+      if (!keep) this.showNpcHolo(npc);
       let shown = -1;
       try {
-        // Stickman, the model standing still, the quick rig, the full rig: each over the last.
+        // The model standing still, the quick rig, the full rig: each over the last. The stickman
+        // stage is never shown (owner, 3 Dec 2026): the hologram is what stands until the model does.
         await this.people.staged(want, npc.gender, HEIGHT[npc.gender], 'person', body.picture, (template, stage) => {
-          if (!current() || (swap && STAGE_RANK[stage] < STAGE_RANK.fast)) return;
+          if (!current() || stage === 'stickman' || (swap && STAGE_RANK[stage] < STAGE_RANK.fast)) return;
           shown = STAGE_RANK[stage];
+          this.dropNpcHolo(npc);
           npc.rig = this.people.wear(npc.group, template);
         });
         return;
@@ -2234,6 +2281,7 @@ export class RpgScene {
         // Their own model, still, rather than the kit: it is them, only not moving.
         if (shown >= STAGE_RANK.static) throw err;
         npc.want = 'kit';
+        this.dropNpcHolo(npc);
         npc.group.clear();
         npc.rig = null;
         this.dressKitNpc(name, npc, token);
@@ -2241,6 +2289,133 @@ export class RpgScene {
       }
     }
     this.dressKitNpc(name, npc, token);
+  }
+
+  // --- holograms: what stands where something is still on its way (`hologram.ts`) ---------------
+
+  /** Every hologram standing, swept each frame. */
+  private holograms = new Set<Hologram>();
+  /** When `expireHolograms` last looked. */
+  private holoChecked = 0;
+
+  private addHolo(h: Hologram): Hologram {
+    // A place taken down frees what is its own; a hologram's materials are everyone's.
+    h.object.traverse((o) => (o.userData.shared = true));
+    this.holograms.add(h);
+    return h;
+  }
+
+  private dropHolo(h: Hologram) {
+    this.holograms.delete(h);
+    h.dispose();
+  }
+
+  private showNpcHolo(npc: Npc) {
+    if (npc.holo) return;
+    npc.holo = this.addHolo(personHologram(HEIGHT[npc.gender]));
+    npc.holoSince = performance.now();
+    npc.group.add(npc.holo.object);
+  }
+
+  private dropNpcHolo(npc: Npc) {
+    if (!npc.holo) return;
+    this.dropHolo(npc.holo);
+    npc.holo = null;
+  }
+
+  /**
+   * A wait that has run past `HOLO_LIMIT_MS` ends: the model is not coming in any time worth waiting
+   * for. A person then stands as the kit and can be talked to (owner, 30 Oct 2026: Malina, waiting
+   * for a model fal.ai never sent, could not be spoken to and the beat could not end), the hero as
+   * the kit's ranger, and a piece's spot is bare ground again. Their model, if it comes after all,
+   * still replaces what stands.
+   */
+  private expireHolograms(now: number) {
+    for (const [name, npc] of this.npcs) {
+      if (npc.holo && now - npc.holoSince > HOLO_LIMIT_MS) {
+        this.dropNpcHolo(npc);
+        npc.group.clear();
+        npc.rig = null;
+        this.dressKitNpc(name, npc, npc.token);
+      }
+    }
+    if (this.heroHolo && now - this.heroHoloSince > HOLO_LIMIT_MS) {
+      this.clearPlayer();
+      this.playerRig = null;
+      this.dressKitHero(this.heroToken);
+    }
+    for (const place of this.places.values()) {
+      for (const piece of place.bare?.pieces.values() ?? []) {
+        if (piece.holos.length && now - piece.since > HOLO_LIMIT_MS) this.dropPieceHolos(piece);
+      }
+    }
+    this.refreshHubHolos();
+  }
+
+  private dropPieceHolos(piece: { holos: Hologram[] }) {
+    for (const h of piece.holos) this.dropHolo(h);
+    piece.holos = [];
+  }
+
+  /** The hub's holograms: one on every spot of a slot whose model is still to come, under a layout. */
+  private hubHolos: Hologram[] = [];
+  private hubHolosKey = '';
+  private hubHoloGroup = new THREE.Group();
+  /** When each slot's wait began, for the layout standing (`hubHoloLayout`). */
+  private hubHoloSince = new Map<HubSlot, number>();
+  private hubHoloLayout: string | null = null;
+  /** Slots whose model would not load: their spots stay bare, as before. */
+  private hubFailed = new Set<HubSlot>();
+  /** The sizes `setHubModels` was last given, so a hologram is the size its model will be. */
+  private hubSizes: HubSizes | undefined;
+
+  private refreshHubHolos() {
+    const layout = this.layout?.key ?? null;
+    if (layout !== this.hubHoloLayout) {
+      this.hubHoloLayout = layout;
+      this.hubHoloSince.clear();
+      this.hubFailed.clear();
+    }
+    const now = performance.now();
+    const waiting = !this.layout
+      ? []
+      : HUB_SLOTS.filter((slot) => {
+          if (isForestVariant(slot) || this.hubModels.has(slot) || this.hubFailed.has(slot) || !this.hubSpots[slot]?.length) return false;
+          if (!this.hubHoloSince.has(slot)) this.hubHoloSince.set(slot, now);
+          return now - this.hubHoloSince.get(slot)! < HOLO_LIMIT_MS;
+        });
+    const fits = waiting.map((slot) => ({ slot, fit: hubFit(slot, this.hubSizes) }));
+    const key = `${layout} ${fits.map(({ slot, fit }) => `${slot}:${fit.height}×${fit.width}`).join(' ')}`;
+    if (key === this.hubHolosKey) return;
+    this.hubHolosKey = key;
+    for (const h of this.hubHolos) this.dropHolo(h);
+    this.hubHolos = [];
+    if (!this.hubHoloGroup.parent) this.scene.add(this.hubHoloGroup);
+    for (const { slot, fit } of fits) {
+      for (const s of this.hubSpots[slot] ?? []) {
+        const h = this.addHolo(hologram(fit.height * SIZE_BIAS, fit.width));
+        h.object.position.set(s.x, 0, s.z);
+        this.hubHoloGroup.add(h.object);
+        this.hubHolos.push(h);
+      }
+    }
+  }
+
+  /** The things to gather, while their model is made: a hologram where each will float, nothing to pick up. */
+  private itemHolos = new Map<THREE.Object3D, Hologram>();
+
+  private itemHolo(mesh: THREE.Object3D, on: boolean) {
+    const had = this.itemHolos.get(mesh);
+    if (!on) {
+      if (had) this.dropHolo(had);
+      this.itemHolos.delete(mesh);
+      return;
+    }
+    if (had) return;
+    const h = this.addHolo(hologram(ITEM_HOLO.height, ITEM_HOLO.width));
+    h.object.position.set(mesh.position.x, this.groundAt(mesh.position.x, mesh.position.z), mesh.position.z);
+    this.scene.add(h.object);
+    this.itemHolos.set(mesh, h);
   }
 
   private dressKitNpc(name: string, npc: Npc, token: number) {
@@ -2310,7 +2485,7 @@ export class RpgScene {
     const want = wanted(body);
     if (want === this.heroWant) return;
     const swap = isModel(this.heroWant) && isModel(want);
-    const keep = swap || (this.heroWant === 'wait' && isModel(want));
+    const keep = swap || ((this.heroWant === 'wait' || this.heroWant === 'kit') && isModel(want));
     this.heroWant = want;
     const token = ++this.heroToken;
     if (!keep) {
@@ -2324,19 +2499,15 @@ export class RpgScene {
       if (this.playerRig) this.gripSword(this.playerRig);
     };
     if (want === 'wait') {
-      this.people.stickman(gender, HEIGHT.hero).then(
-        (t) => {
-          if (token === this.heroToken) put(t);
-        },
-        () => {},
-      );
+      this.showHeroHolo();
       return;
     }
     if (want !== 'kit') {
+      if (!keep) this.showHeroHolo();
       let shown = -1;
       try {
         await this.people.staged(want, gender, HEIGHT.hero, 'hero', body.picture, (template, stage) => {
-          if (token !== this.heroToken || (swap && STAGE_RANK[stage] < STAGE_RANK.fast)) return;
+          if (token !== this.heroToken || stage === 'stickman' || (swap && STAGE_RANK[stage] < STAGE_RANK.fast)) return;
           shown = STAGE_RANK[stage];
           put(template);
         });
@@ -2380,7 +2551,22 @@ export class RpgScene {
   }
 
   /** Empties the hero's group, taking out of the hand first what is kept across bodies (the weapon). */
+  /** The hero's hologram while their model is made, and since when (`expireHolograms`). */
+  private heroHolo: Hologram | null = null;
+  private heroHoloSince = 0;
+
+  private showHeroHolo() {
+    if (this.heroHolo) return;
+    this.heroHolo = this.addHolo(personHologram(HEIGHT.hero));
+    this.heroHoloSince = performance.now();
+    this.player.add(this.heroHolo.object);
+  }
+
   private clearPlayer() {
+    if (this.heroHolo) {
+      this.dropHolo(this.heroHolo);
+      this.heroHolo = null;
+    }
     this.held?.removeFromParent();
     this.held = null;
     this.sword.removeFromParent();
@@ -2554,7 +2740,8 @@ export class RpgScene {
   removeNpc(name: string, fall = false) {
     const npc = this.npcs.get(name);
     if (!npc) return;
-    if (fall && npc.group.children.length > 0) {
+    // A hologram does not fall: it was never anybody yet.
+    if (fall && npc.group.children.length > 0 && !npc.holo) {
       const away = npc.group.position.clone().sub(this.player.position).setY(0);
       this.fell(npc.group, npc.rig, null, away.lengthSq() > 1e-6 ? away.normalize().multiplyScalar(STORY_BLOW) : new THREE.Vector3(0, 0, STORY_BLOW));
     } else {
@@ -2562,6 +2749,7 @@ export class RpgScene {
     }
     npc.obstacle.off = true;
     this.obstacles = this.obstacles.filter((o) => o !== npc.obstacle);
+    this.dropNpcHolo(npc);
     this.dropStation(npc);
     this.npcs.delete(name);
   }
@@ -2572,6 +2760,7 @@ export class RpgScene {
       this.scene.remove(npc.group);
       npc.obstacle.off = true;
       this.dropStation(npc);
+      this.dropNpcHolo(npc);
     }
     this.obstacles = this.obstacles.filter((o) => !o.off || this.trees.some((t) => t.obstacle === o));
     this.npcs.clear();
@@ -2661,9 +2850,12 @@ export class RpgScene {
     let best: string | null = null;
     let bestD = TALK_RANGE;
     for (const [name, npc] of this.npcs) {
-      // Anyone the quest has put here, with or without a body yet: someone whose model is still
-      // being made, or will never come, is still who the marker points at (owner, 30 Oct 2026:
-      // Malina waited unseen for a model fal.ai never sent, and the beat could not be finished).
+      // Anyone the quest has put here, except a hologram (owner, 3 Dec 2026: "characters can be
+      // talked to only once they are generated; until then a spinner and no interaction at all").
+      // A hologram cannot hold a beat up for good: it gives way to the kit after `HOLO_LIMIT_MS`
+      // (owner, 30 Oct 2026: Malina waited unseen for a model fal.ai never sent, and the beat could
+      // not be finished).
+      if (npc.holo) continue;
       const d = across(npc.group.position, this.player.position);
       if (d < bestD) {
         bestD = d;
@@ -2846,6 +3038,7 @@ export class RpgScene {
 
   private dressPickup(mesh: THREE.Group) {
     mesh.clear();
+    this.itemHolo(mesh, !this.itemModel && this.itemWait);
     if (this.itemModel) {
       const copy = this.itemModel.template.clone();
       // Floating about its own middle, as the block did.
@@ -2886,7 +3079,10 @@ export class RpgScene {
   }
 
   clearObjective() {
-    for (const p of this.pickups) this.scene.remove(p.mesh);
+    for (const p of this.pickups) {
+      this.scene.remove(p.mesh);
+      this.itemHolo(p.mesh, false);
+    }
     for (const e of [...this.enemies, ...this.dying]) {
       this.scene.remove(e.mesh);
       if (e.creature) disposeCreature(e.creature);
@@ -2904,7 +3100,9 @@ export class RpgScene {
       : 'npc' in target
         ? (this.npcs.get(target.npc)?.group.position.clone() ?? null)
         : (this.places.get(target.place)?.center.clone() ?? null);
-    this.marker.visible = this.markerTarget !== null;
+    // A beam over a place only (owner, 3 Dec 2026: "the yellow marking of a quest's character
+    // goes, loaded or not"); the compass still points at a character.
+    this.marker.visible = this.markerTarget !== null && !this.markerNpc;
     if (this.markerTarget) this.marker.position.set(this.markerTarget.x, 30, this.markerTarget.z);
     else this.cb.onCompass(null, 0);
   }
@@ -3315,6 +3513,13 @@ export class RpgScene {
 
   private animate(dt: number) {
     if (this.paused && this.talkingAtWork) this.workWhileTalking(dt);
+    const t = this.clock.elapsedTime;
+    for (const h of this.holograms) h.update(t);
+    const now = performance.now();
+    if (now - this.holoChecked > 2000) {
+      this.holoChecked = now;
+      this.expireHolograms(now);
+    }
     this.weather?.update(dt, this.player.position);
     if (this.heroFall) this.moveCorpse(this.heroFall, dt);
     else this.playerRig?.update(dt);
@@ -3397,7 +3602,7 @@ export class RpgScene {
     this.downed = DOWNED_SECONDS;
     this.airborne = false;
     this.vy = 0;
-    this.heroFall = this.player.children.length > 0 ? this.fall(this.player, this.playerRig, null, blow) : null;
+    this.heroFall = this.player.children.length > 0 && !this.heroHolo ? this.fall(this.player, this.playerRig, null, blow) : null;
   }
 
   private getUp() {
@@ -3679,7 +3884,8 @@ export class RpgScene {
     let bestD = NAME_RANGE;
     if (!this.paused) {
       for (const [name, n] of this.npcs) {
-        if (n.group.children.length === 0) continue;
+        // A hologram has no name yet (owner, 3 Dec 2026: "no caption over it while it loads").
+        if (n.group.children.length === 0 || n.holo) continue;
         const d = across(n.group.position, this.player.position);
         if (d < bestD) {
           bestD = d;
