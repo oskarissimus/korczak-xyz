@@ -27,7 +27,7 @@ import { demoWorld } from './genesis';
 import { parsePlace } from './place';
 import { parsePersona } from './persona';
 import { parseInitials } from './names';
-import { HEARD_MAX, parseMood, SITUATION_MAX, type BeatContext, type Meeting, type Character, type ChronicleEntry, type Job, type Lang, type StepRecord } from './quest';
+import { HEARD_MAX, MAX_BEATS, parseMood, SITUATION_MAX, stepShape, type BeatContext, type Meeting, type Character, type ChronicleEntry, type Job, type Lang, type StepRecord } from './quest';
 import { normLang } from './language';
 
 /** The Google models the demo may be asked for: the game's picker, less what is not Google. */
@@ -270,7 +270,10 @@ export function demoContext(value: unknown): BeatContext {
   const index = Number(r.index);
   if (!Number.isInteger(index) || index < 0 || index > 3) throw new BadContext('Bad beat index');
   const plan = Array.isArray(r.plan) ? r.plan.slice(0, 3).map(job) : [];
-  if (plan.length < 2) throw new BadContext('Bad plan');
+  // The frame is the game's for this index, whatever a stranger sends; only whether there is one is theirs.
+  const shape = r.shape && typeof r.shape === 'object' ? stepShape(index) : undefined;
+  // One way on is a whole plan since 2 Dec 2026 (`planDecisions(0)`); with a shape the model makes its own.
+  if (!shape && plan.length < 1) throw new BadContext('Bad plan');
   const chronicle: ChronicleEntry[] = list(r.chronicle, 5, (v) => {
     const e = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
     return { title: text(e.title, 120), at: 0, steps: list(e.steps, 4, step), ending: text(e.ending, 400) };
@@ -292,6 +295,11 @@ export function demoContext(value: unknown): BeatContext {
     seed: text(r.seed, 100),
     job: index === 0 ? null : job(r.job),
     plan,
+    ...(shape && {
+      shape,
+      rhythm: list(r.rhythm, MAX_BEATS, (v) => (v === 'slay' || v === 'collect' || v === 'talk' ? v : null)).filter((k) => k !== null),
+      counts: counts(r.counts),
+    }),
     title: typeof r.title === 'string' ? r.title.slice(0, 120) : null,
     history: list(r.history, 4, step),
     chronicle,
@@ -303,6 +311,16 @@ export function demoContext(value: unknown): BeatContext {
     ...(personas(r.personas) && { personas: personas(r.personas)! }),
     ...(parseInitials(r.initials) && { initials: parseInitials(r.initials)! }),
   };
+}
+
+/** The drawn foes and things, held to what `drawCounts` can draw. */
+function counts(value: unknown): { slay: number; collect: number } {
+  const r = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
+  const n = (v: unknown, lo: number, hi: number, fallback: number) => {
+    const x = Math.round(Number(v));
+    return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : fallback;
+  };
+  return { slay: n(r.slay, 1, 4, 2), collect: n(r.collect, 2, 5, 3) };
 }
 
 /** The beat's drawn personas, both of them or neither. */

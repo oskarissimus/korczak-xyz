@@ -11,12 +11,12 @@
  * (`chronicle.ts`) that every later quest is written against.
  *
  * THE MODEL WRITES WORDS AND CHOOSES BLOCKS; THE ENGINE BUILDS AND THE GAME SHAPES. The model
- * invents places only out of the closed vocabularies in `place.ts`. What the branching looks like
- * is the game's: `planDecisions` draws, before the model is asked, what each decision leads to
- * (kill, gather, go and talk to someone, or end the quest), and the prompt hands that over as
- * given. Left to choose, models wrote "collect 3" every time, and a model left to decide when a
- * story ends never ends it. `parseBeat` is the boundary, pure so a test can pin it: an answer
- * that does not fit the plan is not played.
+ * invents places only out of the closed vocabularies in `place.ts`. The frame of the branching is
+ * the game's (`stepShape`: how many decisions, when the quest may or must end, and the counts), and
+ * since 4 Dec 2026 the model chooses inside it where each decision leads, from what was said and the
+ * quest's rhythm (`StepShape`). Before, `planDecisions` drew that too, because left to choose, models
+ * wrote "collect 3" every time and never ended a story; it still does for a context without a shape.
+ * `parseBeat` is the boundary, pure so a test can pin it: an answer that does not fit is not played.
  */
 
 import {
@@ -293,8 +293,20 @@ export interface BeatContext {
   seed: string;
   /** This beat's job, drawn by the previous decision; null for the opening. */
   job: Job | null;
-  /** What each of this beat's decisions leads to, in order. */
+  /**
+   * What each of this beat's decisions leads to, in order: the game's draw (`planDecisions`). Used only
+   * without `shape`; still sent beside it so a server from before 4 Dec 2026 writes a whole beat.
+   */
   plan: (Job | null)[];
+  /**
+   * The frame the model chooses the decisions inside (`stepShape`, since 4 Dec 2026): how many there
+   * may be and whether they may end the quest. With it, the model says where each one leads.
+   */
+  shape?: StepShape;
+  /** The kinds of this quest's steps so far, this one last (`questRhythm`): what the model varies against. */
+  rhythm?: JobKind[];
+  /** How many foes or things a step the model sends the hero to has, drawn by the game (`drawCounts`). */
+  counts?: { slay: number; collect: number };
   title: string | null;
   history: StepRecord[];
   chronicle: ChronicleEntry[];
@@ -523,6 +535,43 @@ export function planDecisions(index: number, random: () => number = Math.random)
   if (index === 0) return random() < 0.5 ? distinctJobs(1, random) : distinctJobs(2, random);
   if (index === 1) return random() < 0.5 ? distinctJobs(2, random) : [...distinctJobs(2, random), null];
   return [...distinctJobs(1, random), null];
+}
+
+/**
+ * THE MODEL CHOOSES WHERE THE DECISIONS LEAD, INSIDE THE GAME'S FRAME (owner, 4 Dec 2026, after a
+ * decision sent the hero to "the old herbalist in the orangery" nobody had mentioned, because the game
+ * had drawn a talk and the model had to invent someone to talk to: "the model should decide, in the
+ * context of the quest so far and what was said, what the next steps are and whether there is a
+ * choice at all"). The draw had a reason (`planDecisions`): left alone, models wrote "collect 3" every
+ * time and never ended a quest. So the game keeps what models do badly — how long a quest is, when it
+ * must end, how many foes or things (`drawCounts`) — and hands the model the quest's rhythm so far
+ * (`questRhythm`) with the Witcher's rule that kinds alternate. What the model picks, it picks from
+ * what was said in the step.
+ */
+export interface StepShape {
+  /** The fewest and most decisions this step may end in. */
+  min: number;
+  max: number;
+  /** "no": every decision goes on; "may": one may end the quest, one at least goes on; "only": all end it. */
+  ending: 'no' | 'may' | 'only';
+}
+
+/** The frame of beat `index`'s decisions: the opening goes on, the middle may end, the last only ends. */
+export function stepShape(index: number): StepShape {
+  if (index >= MAX_BEATS - 1) return { min: 2, max: 3, ending: 'only' };
+  if (index === 0) return { min: 1, max: 2, ending: 'no' };
+  if (index === 1) return { min: 1, max: 3, ending: 'may' };
+  return { min: 1, max: 2, ending: 'may' };
+}
+
+/** How many foes and things a step the model chooses gets: a number models pick too uniformly (always 3). */
+export function drawCounts(random: () => number = Math.random): { slay: number; collect: number } {
+  return { slay: pickJob(random, ['slay']).count, collect: pickJob(random, ['collect']).count };
+}
+
+/** The kinds of the steps so far and of the one being written: the opening and a talk step are talks. */
+export function questRhythm(earlier: readonly { job: { kind: JobKind } | null }[], job: Job | null): JobKind[] {
+  return [...earlier.map((b) => b.job?.kind ?? 'talk'), job?.kind ?? 'talk'];
 }
 
 /** A hand-written story in parts, as [what the hunter asks, what they are told]. */
@@ -1018,6 +1067,87 @@ export function greetingKind(ctx: Pick<BeatContext, 'seed' | 'index' | 'initials
   return kinds[h % kinds.length];
 }
 
+/** The decisions as the game drew them (`planDecisions`): how many, and where each leads. */
+function drawnDecisionLines(ctx: BeatContext): string[] {
+  const out: string[] = [];
+  out.push(`THE DECISIONS that end this step: exactly ${ctx.plan.length}, in this order. Each one is given:`);
+  ctx.plan.forEach((next, i) => {
+    out.push(
+      !next
+        ? `${i + 1}. ENDS the quest: its "reply" is the epilogue, how it ends for everyone involved.`
+        : next.kind === 'talk'
+          ? `${i + 1}. leads on to a step of ${jobWords(next)}: write it as a course of action the hero takes, not what it will turn up.`
+          : `${i + 1}. leads on to a step whose task the hero does not know yet (the game has drawn it: ${jobWords(next)}). The label says only WHERE the hero goes and WHY, in their own words and naming a place or thing from this conversation; never foes, intruders, fighting, chasing off, killing, hunting or gathering, nor does its consequence.`,
+    );
+  });
+  if (ctx.plan.length === 1) {
+    out.push(
+      'With one decision there is nothing to choose here: its label is the hero simply taking it on or setting off, short and in their own manner.',
+    );
+  }
+  return out;
+}
+
+const KIND_WORDS: Record<JobKind | 'end', string> = {
+  talk: 'the hero goes to meet and talk with someone (no fight, nothing to gather)',
+  slay: 'the hero goes to a place where something hostile waits, to be fought there',
+  collect: 'the hero goes to a place where things have to be found and gathered',
+  end: 'ENDS the quest: its "reply" is the epilogue, how it ends for everyone involved',
+};
+
+const KIND_NAMES: Record<JobKind, string> = { talk: 'a talk', slay: 'a fight', collect: 'a search' };
+
+/**
+ * The decisions as the model chooses them (`StepShape`): how many inside the frame, where each leads,
+ * and the rule that each rests on something said in this step — the reason for the change.
+ */
+function chosenDecisionLines(ctx: BeatContext, shape: StepShape): string[] {
+  const kinds: (JobKind | 'end')[] =
+    shape.ending === 'only' ? ['end'] : shape.ending === 'may' ? ['talk', 'slay', 'collect', 'end'] : ['talk', 'slay', 'collect'];
+  const rhythm = ctx.rhythm?.length ? ctx.rhythm : [ctx.job?.kind ?? 'talk'];
+  const here = rhythm[rhythm.length - 1];
+  const many = shape.min === shape.max ? `exactly ${shape.min}` : `${shape.min} to ${shape.max}`;
+  const out = [
+    `THE DECISIONS that end this step: ${many}. YOU choose how many and where each one leads ("leads"), from what was said in this step.`,
+    ...kinds.map((k) => `- "${k}": ${KIND_WORDS[k]}.`),
+  ];
+  if (shape.ending === 'only') {
+    out.push('This is the last step: every decision ends the quest, each in a different way.');
+    return out;
+  }
+  out.push(
+    `THE QUEST'S RHYTHM so far, step by step: ${rhythm.map((k, i) => (i === rhythm.length - 1 ? `${KIND_NAMES[k]} (this step)` : KIND_NAMES[k])).join(' → ')}.`,
+    'Good quests alternate, as The Witcher’s designers put it: "there is gameplay, there is story, there is gameplay,',
+    'there is story". After a talk the hero does something (a fight, a search); after a fight or a search there is',
+    `someone to talk to. So a decision does not lead to ${KIND_NAMES[here]} again unless the story plainly calls for it, and two`,
+    'decisions never lead to the same kind.',
+    ...(shape.min === 1
+      ? [
+          'ONE OR MORE: offer a real choice (two ways that each make sense, said aloud in this step) only where the hero',
+          'could honestly go either way; where the conversation leaves one obvious way on, give one decision, its label the',
+          'hero simply taking it on or setting off, short and in their own manner.',
+        ]
+      : []),
+    ...(shape.ending === 'may'
+      ? ['A decision may end the quest here ("end") when the trouble could honestly be settled now; at least one decision goes on.']
+      : []),
+    'EVERY DECISION RESTS ON SOMETHING SAID IN THIS STEP (by the npc, the witness, a clue’s reply or a smallTalk answer),',
+    'never on a person, place or danger nobody has spoken of:',
+    '- "talk" goes to someone this step named or spoke of ("my sister at the mill", "the old keeper"), or to someone in',
+    '  PEOPLE ALREADY IN THIS WORLD; never a person who appears for the first time in the label. If only the witness, a',
+    '  clue or a smallTalk answer spoke of them, the decision sets "after" to that.',
+    '- "slay" goes where something said here points at danger or at whoever caused the trouble; "collect" where',
+    '  something said here points at things to find, recover or gather.',
+    '- If you want a decision the conversation does not support yet, add it to the conversation first: a story part,',
+    '  the witness or a clue’s reply says it.',
+    'The label of a "slay" or "collect" decision says WHERE the hero goes and WHY, in their own words, naming a place or',
+    'thing from this conversation. It may name a danger or a thing only as this conversation already named it ("the',
+    'brooms in the old hall"), never a foe, a creature or an item nobody spoke of; how many there are and what exactly',
+    'waits is found on arrival. A "talk" label says whom the hero will go to.',
+  );
+  return out;
+}
+
 /** The prompt for one beat. Everything the model may choose, and everything it may not, is in it. */
 export function beatPrompt(ctx: BeatContext): string {
   const language = languageName(ctx.lang);
@@ -1107,21 +1237,7 @@ export function beatPrompt(ctx: BeatContext): string {
   }
   lines.push(...knownLines(ctx), '');
   lines.push(...thisStep(ctx, world.hub), '');
-  lines.push(`THE DECISIONS that end this step: exactly ${ctx.plan.length}, in this order. Each one is given:`);
-  ctx.plan.forEach((next, i) => {
-    lines.push(
-      !next
-        ? `${i + 1}. ENDS the quest: its "reply" is the epilogue, how it ends for everyone involved.`
-        : next.kind === 'talk'
-          ? `${i + 1}. leads on to a step of ${jobWords(next)}: write it as a course of action the hero takes, not what it will turn up.`
-          : `${i + 1}. leads on to a step whose task the hero does not know yet (the game has drawn it: ${jobWords(next)}). The label says only WHERE the hero goes and WHY, in their own words and naming a place or thing from this conversation; never foes, intruders, fighting, chasing off, killing, hunting or gathering, nor does its consequence.`,
-    );
-  });
-  if (ctx.plan.length === 1) {
-    lines.push(
-      'With one decision there is nothing to choose here: its label is the hero simply taking it on or setting off, short and in their own manner.',
-    );
-  }
+  lines.push(...(ctx.shape ? chosenDecisionLines(ctx, ctx.shape) : drawnDecisionLines(ctx)));
   lines.push(...TONE_LINES[mood.tone], 'Never two decisions that are two ways of saying the same thing.', '');
   lines.push(
     'HOW IT IS TOLD. This is a conversation with a real person, not a briefing, and the hero walked into the middle',
@@ -1248,7 +1364,9 @@ export function beatPrompt(ctx: BeatContext): string {
     '              "greeting": string,',
     '              "bark": string (what they say to themselves or call out as the hero walks past, before any talk, at most 10 words),',
     '              "talk": [{"label": string (what the hero says to them), "reply": string}]} or null,',
-    '  "decisions": [{"label": string (what the hero says, first person, at most 12 words),',
+      ctx.shape
+      ? `  "decisions": [{"leads": ${ctx.shape.ending === 'only' ? '"end"' : ctx.shape.ending === 'may' ? '"talk", "slay", "collect" or "end"' : '"talk", "slay" or "collect"'}, "label": string (what the hero says, first person, at most 12 words),`
+      : '  "decisions": [{"label": string (what the hero says, first person, at most 12 words),',
     '                 "reply": string (the npc’s answer), "consequence": string (one sentence: what it changed),',
     '                 "after": "witness", "clue 1", "clue 2", "question 1" or "question 2", only when needed,',
     '                 "dies": [names of anyone who dies if the hero chooses this], only when someone does,',
@@ -1463,11 +1581,56 @@ function beatPlace(raw: unknown, ctx: BeatContext, job: Job): PlaceSpec | null |
   return job.kind === 'talk' ? null : undefined;
 }
 
+const LEADS: Record<string, JobKind | 'end'> = {
+  talk: 'talk',
+  slay: 'slay',
+  collect: 'collect',
+  end: 'end',
+  // Words a model writes for the same four.
+  fight: 'slay',
+  search: 'collect',
+  gather: 'collect',
+  meet: 'talk',
+  ends: 'end',
+};
+
+/**
+ * Where the model's decisions lead (`"leads"`), each with its place among them, or null when they
+ * break the frame: too few, the last step not ending, nothing going on before it. More than the frame
+ * allows are cut to it, and a second decision going on to the same kind is dropped while the frame
+ * allows (measured 4 Dec 2026: 6 steps of 32 had two, though the prompt says never). Counts are the
+ * game's, drawn before the model was asked (`drawCounts`).
+ */
+export function chosenPlan(
+  raw: readonly unknown[],
+  shape: StepShape,
+  counts: { slay: number; collect: number } = { slay: 2, collect: 3 },
+): { at: number; next: Job | null }[] | null {
+  const plan: { at: number; next: Job | null }[] = [];
+  for (const [at, d] of raw.entries()) {
+    const r = (d && typeof d === 'object' ? d : {}) as Record<string, unknown>;
+    const said = typeof r.leads === 'string' ? LEADS[r.leads.trim().toLowerCase()] : undefined;
+    // An answer without "leads" that still sets out to meet someone is a talk.
+    const kind = said ?? (shape.ending === 'only' ? 'end' : r.meet ? 'talk' : undefined);
+    if (!kind) return null;
+    if (kind === 'end' ? shape.ending === 'no' : shape.ending === 'only') return null;
+    if (kind !== 'end' && plan.some((p) => p.next?.kind === kind)) continue;
+    if (plan.length === shape.max) continue;
+    plan.push({
+      at,
+      next: kind === 'end' ? null : kind === 'talk' ? { kind, count: 0 } : { kind, count: Math.min(MAX_COUNT, Math.max(MIN_COUNT, counts[kind])) },
+    });
+  }
+  if (plan.length < shape.min) return null;
+  if (shape.ending !== 'only' && !plan.some((p) => p.next)) return null;
+  return plan;
+}
+
 /**
  * A model's reply as a beat, or null when it cannot be played. The parts the game depends on are
  * not guessed: a beat without a character, a place its job needs, the thing to kill or gather, or
- * as many decisions as the plan has is thrown away. The job and what each decision leads to come
- * from the context, whatever the model wrote.
+ * as many decisions as the plan has is thrown away. The job comes from the context, and so does what
+ * each decision leads to — the game's plan, or with a `shape` the model's own (`chosenPlan`).
  */
 export function parseBeat(reply: string, ctx: BeatContext): Beat | null {
   const raw = extractJson(reply);
@@ -1503,9 +1666,11 @@ export function parseBeat(reply: string, ctx: BeatContext): Beat | null {
   }
 
   const rawDecisions = Array.isArray(r.decisions) ? r.decisions : [];
+  const plan = ctx.shape ? chosenPlan(rawDecisions, ctx.shape, ctx.counts) : ctx.plan.map((next, at) => ({ at, next }));
+  if (!plan) return null;
   const decisions: Decision[] = [];
-  for (const [i, next] of ctx.plan.entries()) {
-    const d = (rawDecisions[i] ?? null) as Record<string, unknown> | null;
+  for (const { at, next } of plan) {
+    const d = (rawDecisions[at] ?? null) as Record<string, unknown> | null;
     const label = text(d?.label, 120);
     const replyText = text(d?.reply, 600);
     if (!label || !replyText) return null;

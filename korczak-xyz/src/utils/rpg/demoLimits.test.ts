@@ -86,6 +86,9 @@ describe('demoContext', () => {
   it('refuses a beat the quest cannot have', () => {
     expect(() => demoContext({ ...ctx, index: 9 })).toThrow();
     expect(() => demoContext({ ...ctx, plan: [] })).toThrow();
+    // One way on is a plan (the opening, since 2 Dec 2026), and with a shape the model makes its own.
+    expect(demoContext({ ...ctx, plan: [{ kind: 'talk', count: 0 }] }).plan).toHaveLength(1);
+    expect(demoContext({ ...ctx, plan: [], shape: { min: 9, max: 9, ending: 'no' } }).shape).toEqual({ min: 1, max: 3, ending: 'may' });
     expect(() => demoContext(null)).toThrow();
   });
 

@@ -27,7 +27,7 @@
 import { NO_DIESEL } from './wallet';
 import { apiFetch } from './gateway';
 import { readCostEvent } from './gatewayRoutes';
-import { beatPrompt, parseBeat, type Beat, type BeatContext, type Job, type QuestMood } from './quest';
+import { beatPrompt, parseBeat, type Beat, type BeatContext, type Job, type QuestMood, type StepShape } from './quest';
 import { freePrompt, parseFree, type FreeAnswer, type FreeContext } from './freeLine';
 import {
   askedFor,
@@ -149,6 +149,8 @@ export interface StoryAttempt {
   /** What this beat asks of the hunter, and what each decision leads to: the game's, not the model's. */
   job: Job | null;
   plan: (Job | null)[];
+  /** With it, the model chose where the decisions lead inside this frame and `plan` was not used (`StepShape`). */
+  shape?: StepShape;
   /** The quest's tone and tie (`drawMood`), when it has one. */
   mood?: QuestMood;
   prompt: string;
@@ -782,6 +784,7 @@ export async function generateBeat(keys: StoryKeys, ctx: BeatContext, chosen: st
     index: ctx.index,
     job: ctx.job,
     plan: ctx.plan,
+    ...(ctx.shape && { shape: ctx.shape }),
     ...(ctx.mood && { mood: ctx.mood }),
     prompt,
     tries: run.tries,

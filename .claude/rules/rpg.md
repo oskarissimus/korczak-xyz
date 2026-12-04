@@ -481,7 +481,11 @@ journal; it waits for an open dialogue to close before its six seconds start, so
 while the reply is being read is not missed. A resumed save is not announced. `navigator.vibrate`
 buzzes where it exists, which is not iOS.
 
-**The branching's shape is the game's, not the model's** (`planDecisions`): the opening goes on
+**Where the decisions lead is the model's, inside the game's frame** (since 4 Dec 2026, *The model
+chooses where a step leads*, below). What follows is the draw it replaced, still used for a context
+without `shape` (an old client) and still sent beside it for a server from before the change.
+
+**The branching's shape was the game's, not the model's** (`planDecisions`): the opening goes on
 one way about half the time (since 2 Dec 2026, *A step is not a fork*, below) and otherwise forks two
 ways into jobs of different kinds; beat 2 forks two ways, sometimes with a third that
 ends it; beat 3 goes on once or ends; beat 4 only ends, two or three ways. What each decision leads
@@ -687,6 +691,39 @@ Measured on the nine Polish production worlds, two openings each and a second st
 `FAST_MODEL` at low thinking: 18 of 18 openings parsed and 11 of 12 second steps; 12 of 18 openings had one way
 on; of 14 decisions leading to a slay or collect, 2 named what waited, both a creature the npc had already spoken
 of; 11 of 11 second steps had an `arrival` ("Rdza i słona woda. Coś tu pękło.").
+
+## The model chooses where a step leads
+
+Owner, 4 Dec 2026, after Zygmunt's decision sent the hero to "the old herbalist in the orangery" whom nothing had
+mentioned: the game had drawn a talk, so the model had to invent someone to talk to. "The model should decide, from
+the quest so far and what was said, what the next steps are and whether there is a choice at all", with the
+Witcher's rhythm for variety (Sasko's blue, red and green scenes, in the Claude Doc above: "there is gameplay, there
+is story, there is gameplay, there is story").
+
+- **The game keeps the frame** (`stepShape`): the opening 1–2 decisions that go on, the second step 1–3 and the third
+  1–2 where one may end the quest and one at least goes on, the last 2–3 that all end it. And the counts (`drawCounts`,
+  `BeatContext.counts`): left to pick, models say 3.
+- **The model chooses the rest** (`chosenDecisionLines`): how many decisions and where each `"leads"` (talk, slay,
+  collect, end), from the quest's rhythm so far (`questRhythm`, `BeatContext.rhythm`: the opening and a talk step are
+  talks) and the rule that a decision does not repeat this step's kind unless the story calls for it. Every decision
+  rests on something said in the step: a talk goes only to someone named there or already in the world (`after`
+  when only an optional line named them), a fight or a search only where something said points. A label may name a
+  danger or a thing only as the conversation named it; "where and why" from 2 Dec stays, but the model now knows
+  what waits, and the strict wording was broken by 29 of 38 labels in the measurement, all of them naming something
+  already said, which is what the Witcher does too.
+- **`chosenPlan` is the boundary**: too few decisions, an opening that ends, a last step that goes on or a middle one
+  where nothing goes on is not played; more than the frame allows are cut, and a second decision of a kind already
+  offered is dropped (6 steps of 32 had one though the prompt says never). A decision without `"leads"` that sets out
+  to `meet` someone is a talk. `demoContext` takes the frame from the index, never from the stranger, and since this
+  change also takes the one-way opening `planDecisions(0)` has drawn since 2 Dec, which it had refused as `Bad plan`.
+- **Measured** (4 Dec 2026, `gemini-3.8-flash` at low thinking, 2 of the owner's worlds and 6 drawn by the game's own
+  genesis, two chains each of an opening and the step after its first decision, old prompt against new; judged by
+  Gemini 3.1 Pro told what the hero already knew): decisions resting on nothing said 18 of 59 → 9 of 64, talks to
+  someone nobody mentioned 8 of 20 → 2 of 24 (the orangery was the rule, not the exception); a decision repeating
+  its step's kind 21 of 56 → 2 of 61; all 32 steps parsed on both. What it costs: the model offers a choice almost
+  always (one way on in 1 of 16 openings, the draw gave 8) and ends a quest early less (3 decisions ending it at the
+  second step, the draw gave 8), so quests run longer. The misses left are searches that name a storeroom or an
+  ingredient nobody spoke of.
 
 ## A meeting is with whom the hero went to meet
 

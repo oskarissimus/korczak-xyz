@@ -98,7 +98,9 @@ export function recordQuest(uid: string | null, attempt: StoryAttempt, lang: Lan
     beat: attempt.index,
     kind: attempt.job?.kind ?? 'opening',
     count: attempt.job?.count,
-    plan: attempt.plan.map((j) => j?.kind ?? 'end').join(','),
+    // With a shape the model chose, and what it chose is the beat's decisions.
+    plan: (attempt.shape && attempt.beat ? attempt.beat.decisions.map((d) => d.next) : attempt.plan).map((j) => j?.kind ?? 'end').join(','),
+    decider: attempt.shape ? 'model' : 'game',
     tone: attempt.mood?.tone,
     tie: attempt.mood?.tie,
     biome: attempt.beat ? (attempt.beat.place?.biome ?? 'village') : undefined,

@@ -4,6 +4,8 @@ import {
   MAX_BEATS,
   beatPrompt,
   capitalisedRuns,
+  chosenPlan,
+  drawCounts,
   extractJson,
   foundAndMissed,
   greetingKind,
@@ -14,7 +16,9 @@ import {
   parseBeat,
   pickJob,
   planDecisions,
+  questRhythm,
   staticBeat,
+  stepShape,
   type BeatContext,
 } from './quest';
 
@@ -468,5 +472,58 @@ describe('how much is new at once', () => {
     });
     expect(terms.filter((t) => t.toLowerCase() === 'gallows hill')).toHaveLength(1);
     expect(terms.at(-1)).toBe('Gallows Hill');
+  });
+});
+
+describe('the model chooses where the decisions lead (4 Dec 2026)', () => {
+  const chosen: BeatContext = { ...ctx, shape: stepShape(1), rhythm: ['talk', 'slay'], counts: { slay: 4, collect: 5 } };
+  const decision = (leads: string, extra: Record<string, unknown> = {}) => ({ leads, label: 'I go.', reply: 'Go.', consequence: 'Went.', ...extra });
+
+  it('frames each step: the opening goes on, the middle may end, the last only ends', () => {
+    expect(stepShape(0)).toEqual({ min: 1, max: 2, ending: 'no' });
+    expect(stepShape(1).ending).toBe('may');
+    expect(stepShape(MAX_BEATS - 1)).toEqual({ min: 2, max: 3, ending: 'only' });
+  });
+
+  it('takes the kinds from the model and the counts from the game', () => {
+    const beat = parseBeat(JSON.stringify({ ...good, decisions: [decision('talk', { meet: { who: 'the fence' } }), decision('collect'), decision('end')] }), chosen);
+    expect(beat?.decisions.map((d) => d.next)).toEqual([{ kind: 'talk', count: 0 }, { kind: 'collect', count: 5 }, null]);
+    expect(beat?.decisions[0].meet).toEqual({ who: 'the fence' });
+  });
+
+  it('refuses what breaks the frame', () => {
+    expect(chosenPlan([decision('end')], stepShape(1))).toBeNull(); // nothing goes on
+    expect(chosenPlan([decision('end')], stepShape(0))).toBeNull(); // the opening cannot end
+    expect(chosenPlan([decision('slay'), decision('end')], stepShape(MAX_BEATS - 1))).toBeNull(); // the last must
+    expect(chosenPlan([decision('dance')], stepShape(1))).toBeNull();
+    expect(chosenPlan([], stepShape(1))).toBeNull();
+  });
+
+  it('drops a second decision of the same kind, and cuts to the most the frame allows', () => {
+    expect(chosenPlan([decision('slay'), decision('slay'), decision('talk')], stepShape(0))?.map((p) => [p.at, p.next?.kind])).toEqual([
+      [0, 'slay'],
+      [2, 'talk'],
+    ]);
+    expect(chosenPlan([decision('end'), decision('end'), decision('end'), decision('end')], stepShape(MAX_BEATS - 1))).toHaveLength(3);
+  });
+
+  it('reads a talk from a meeting when "leads" is missing', () => {
+    expect(chosenPlan([{ label: 'x', meet: { who: 'the miller' } }], stepShape(0))?.[0].next).toEqual({ kind: 'talk', count: 0 });
+  });
+
+  it('tells the model the rhythm and the rule that a decision rests on what was said', () => {
+    const prompt = beatPrompt(chosen);
+    expect(prompt).toContain('a talk → a fight (this step)');
+    expect(prompt).toContain('does not lead to a fight again');
+    expect(prompt).toContain('EVERY DECISION RESTS ON SOMETHING SAID IN THIS STEP');
+    expect(prompt).toContain('"leads": "talk", "slay", "collect" or "end"');
+    expect(prompt).not.toContain('Each one is given');
+    expect(beatPrompt(ctx)).toContain('Each one is given');
+  });
+
+  it('draws the counts within the job ranges and reads the rhythm off the beats', () => {
+    const c = drawCounts(() => 0.99);
+    expect(c).toEqual({ slay: 4, collect: 5 });
+    expect(questRhythm([{ job: null }, { job: { kind: 'slay' } }], { kind: 'talk', count: 0 })).toEqual(['talk', 'slay', 'talk']);
   });
 });
