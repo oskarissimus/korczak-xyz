@@ -1,8 +1,8 @@
 /*
  * The witcher's senses (owner, 26 Oct 2026: "a button for a hint, like witcher senses, to light up
  * the things to examine — and the path should light up the same way"). Q, or 👁 on a phone,
- * sharpens them for `SENSES_SECONDS`: every clue, and every thing the job wants found or killed,
- * gets a beam and a pulsing ring that show through walls and fog, and footprints glow along the
+ * sharpens them for `SENSES_SECONDS`: the character the quest's step waits on, every clue, and
+ * every thing the job wants found or killed, gets a beam and a pulsing ring that show through walls and fog, and footprints glow along the
  * trail to wherever the marker points (`utils/rpg/trail.ts`), lit outward from the hunter's feet
  * like a wave.
  *
@@ -96,6 +96,11 @@ interface Halo {
 export interface SenseTarget {
   position: THREE.Vector3;
   clue: boolean;
+  /**
+   * The character the quest's step waits on, the one to walk up to (owner, 6 Dec 2026). Lit the
+   * brightest of all, with a wider ring and a taller beam, so it reads as somebody and not a clue.
+   */
+  person?: boolean;
 }
 
 export class SensesView {
@@ -202,8 +207,10 @@ export class SensesView {
       if (!target) continue;
       halo.group.position.set(target.position.x, this.groundAt(target.position.x, target.position.z), target.position.z);
       const pulse = (now * 0.9 + i * 0.37) % 1;
-      const strength = target.clue ? 1 : 0.6;
-      halo.ring.scale.setScalar(0.8 + pulse * 1.4);
+      const strength = target.person ? 1.4 : target.clue ? 1 : 0.6;
+      const size = target.person ? 1.5 : 1;
+      halo.beam.scale.set(size, target.person ? 1.6 : 1, size);
+      halo.ring.scale.setScalar((0.8 + pulse * 1.4) * size);
       halo.ring.material.opacity = level * strength * (1 - pulse);
       halo.beam.material.opacity = level * strength * (0.55 + 0.25 * Math.sin(now * 3 + i));
     }

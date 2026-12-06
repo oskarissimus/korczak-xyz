@@ -3113,7 +3113,7 @@ export class RpgScene {
 
   /**
    * The witcher's senses (`senses.ts`): on for `SENSES_SECONDS`, or off again early. Lights the
-   * clues and the job's targets and lays the trail to the marker.
+   * character the step waits on, the clues and the job's targets, and lays the trail to the marker.
    */
   toggleSenses(on = this.sensesLeft <= 0) {
     if (on && this.paused) return;
@@ -3158,6 +3158,10 @@ export class RpgScene {
     const targets = this.senseTargets;
     targets.length = 0;
     if (this.senses.active || this.sensesLeft > 0) {
+      // The one to walk up to for the step to move on comes first, so the pool never drops them
+      // (owner, 6 Dec 2026: "the character who pushes the quest lights up under the senses").
+      const marked = this.markerNpc ? this.npcs.get(this.markerNpc) : undefined;
+      if (marked) targets.push({ position: marked.group.position, clue: true, person: true });
       for (const mesh of this.clues.values()) targets.push({ position: mesh.position, clue: true });
       for (const p of this.pickups) targets.push({ position: p.mesh.position, clue: false });
       for (const e of this.enemies) targets.push({ position: e.mesh.position, clue: false });

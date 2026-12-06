@@ -1271,6 +1271,12 @@ light up too". Three things, one feature:
   of the job gets a beam and a pulsing ring drawn through walls and fog, and the screen's edge
   darkens (`.rpg-senses`, an inset shadow — a CSS animation on it stayed at opacity 0 in headless
   Chromium). Light and darkness, not hue: it must read on a black-and-white phone.
+- **The character the step waits on lights up under the senses** (owner, 6 Dec 2026: "jak się
+  kliknie zmysły to się podświetla ta postać która popycha questa"): when the marker points at a
+  person (`markerNpc`), they get the brightest halo of all, a wider ring and a taller beam
+  (`SenseTarget.person`), first in the pool so a crowd of clues never drops them, following them as
+  they walk. Only under the senses: the standing yellow mark over a quest's character went on
+  3 Dec 2026 and stays gone.
 - **The road winds and the senses show the way.** `utils/rpg/trail.ts`: each place's road is a
   seeded wander (`roadPoints`, the same bends every visit, straight out of the square and into the
   place, leaving the square 6 m out so it does not run under the well) drawn as a ribbon
