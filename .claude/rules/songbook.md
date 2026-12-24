@@ -56,6 +56,14 @@ reason, as the boxed marks in `chordMarks.css` — a glyph's ink may overhang, i
 The side layout (`renderSideLayout`) is exempt from all of this: it strips the positioning
 spaces and puts the chords in their own flex column, so `.chord-col` may be bold and is.
 
+## Tags
+
+`tags: [koleda]` in a song's frontmatter puts it under the *Kolędy* button on the list
+(`SongsListContent.astro`). Every carol carries it, and `src/utils/songTags.test.ts` fails on a song
+whose author starts with `Kolęda` and lacks it. The chosen filter lives in `sessionStorage`
+(`songs.tag`) and an inline script restores it while the page is parsed, so the list never draws
+whole and then shrinks.
+
 ## Videos
 
 The songs' videos are Oskar playing them, and they are served from our own R2 bucket,

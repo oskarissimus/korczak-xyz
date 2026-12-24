@@ -24,6 +24,8 @@ songs.sort((a, b) => {
   return a.data.title.localeCompare(b.data.title);
 });
 
+const carolCount = songs.filter(s => s.data.tags.includes('koleda')).length;
+
 // Calculate stats
 const songCount = songs.length;
 const dates = songs.map(s => new Date(s.data.dateAdded)).filter(d => !isNaN(d.getTime()));
@@ -42,6 +44,11 @@ const years = Math.max(1, Math.round((now.getTime() - oldestDate.getTime()) / (3
     />
     <button type="submit" id="search-submit" class="search-submit" aria-label={t('Search')}>🔍</button>
   </form>
+  <div class="tag-filters">
+    <button type="button" class="tag-filter" data-tag="koleda" aria-pressed="false">
+      🎄 {t('songs.tag.koleda')} ({carolCount})
+    </button>
+  </div>
   <p class="songs-summary">
     {songCount} {t('songs added over')} {years} {years === 1 ? t('year') : t('years')}
   </p>
@@ -57,9 +64,24 @@ const years = Math.max(1, Math.round((now.getTime() - oldestDate.getTime()) / (3
         lang={lang}
         data-title={song.data.title.toLowerCase()}
         data-author={song.data.author.toLowerCase()}
+        data-tags={song.data.tags.join(' ')}
       />
     ))}
   </ul>
+  <!-- Runs while the page is parsed, and again after each client-side
+       navigation (Astro skips a script it has already run), so a remembered filter is on before
+       the list is painted. -->
+  <script is:inline data-astro-rerun>
+    (function () {
+      try {
+        var tag = sessionStorage.getItem('songs.tag');
+        var button = tag && document.querySelector('.tag-filter[data-tag="' + tag + '"]');
+        if (!button) return;
+        button.setAttribute('aria-pressed', 'true');
+        document.getElementById('songs-list').dataset.tag = tag;
+      } catch (e) {}
+    })();
+  </script>
   <p id="no-results" class="no-results" style="display: none;">{t('No songs found')}</p>
 </PageContent>
 
@@ -96,6 +118,37 @@ const years = Math.max(1, Math.round((now.getTime() - oldestDate.getTime()) / (3
 
   .search-submit:hover {
     color: var(--retro-black);
+  }
+
+  .tag-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 15px;
+    margin-left: 20px;
+  }
+
+  .tag-filter {
+    font-family: 'VT323', monospace;
+    font-size: 1.1rem;
+    background: var(--retro-gray);
+    color: var(--retro-black);
+    border: 3px outset var(--retro-white);
+    padding: 8px 15px;
+    cursor: pointer;
+  }
+
+  .tag-filter[aria-pressed='true'] {
+    background: var(--retro-white);
+    border-style: inset;
+  }
+
+  .tag-filter:focus-visible {
+    outline: 2px solid var(--retro-cyan);
+  }
+
+  #songs-list[data-tag='koleda'] :global(.song-item:not([data-tags~='koleda'])) {
+    display: none;
   }
 
   .songs-summary {
@@ -140,9 +193,11 @@ const years = Math.max(1, Math.round((now.getTime() - oldestDate.getTime()) / (3
         .replace(/[łŁøØđĐßæÆœŒ]/g, c => charMap[c] || c);
     };
 
-    searchInput?.addEventListener('input', (e) => {
-      const target = e.target as HTMLInputElement;
-      const query = toAscii(target.value.toLowerCase().trim());
+    const tagButtons = document.querySelectorAll<HTMLButtonElement>('.tag-filter');
+
+    const applySearch = () => {
+      const query = toAscii((searchInput?.value ?? '').toLowerCase().trim());
+      const tag = songsList?.dataset.tag;
       let visibleCount = 0;
 
       songs.forEach((song) => {
@@ -151,12 +206,32 @@ const years = Math.max(1, Math.round((now.getTime() - oldestDate.getTime()) / (3
         const author = toAscii(songEl.dataset.author || '');
         const matches = title.includes(query) || author.includes(query);
         songEl.style.display = matches ? '' : 'none';
-        if (matches) visibleCount++;
+        // The tag itself is hidden by CSS; here it only counts towards "nothing found".
+        const tagged = !tag || (songEl.dataset.tags || '').split(' ').includes(tag);
+        if (matches && tagged) visibleCount++;
       });
 
       if (noResults) {
         noResults.style.display = visibleCount === 0 && query !== '' ? '' : 'none';
       }
+    };
+
+    searchInput?.addEventListener('input', applySearch);
+
+    tagButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        if (!songsList) return;
+        const on = button.getAttribute('aria-pressed') !== 'true';
+        tagButtons.forEach(b => b.setAttribute('aria-pressed', String(on && b === button)));
+        if (on) songsList.dataset.tag = button.dataset.tag;
+        else delete songsList.dataset.tag;
+        // Kept for the visit, so coming back from a carol lands on the carols.
+        try {
+          if (on) sessionStorage.setItem('songs.tag', button.dataset.tag ?? '');
+          else sessionStorage.removeItem('songs.tag');
+        } catch { /* private mode: the filter still works, it is just not remembered */ }
+        applySearch();
+      });
     });
 
     searchForm?.addEventListener('submit', (e) => {

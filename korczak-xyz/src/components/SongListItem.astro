@@ -11,9 +11,10 @@ interface Props {
   lang?: Lang;
   'data-title'?: string;
   'data-author'?: string;
+  'data-tags'?: string;
 }
 
-const { slug, title, author, dateAdded, videoUploadDate, hasVideo = false, lang = 'pl', 'data-title': dataTitle, 'data-author': dataAuthor } = Astro.props;
+const { slug, title, author, dateAdded, videoUploadDate, hasVideo = false, lang = 'pl', 'data-title': dataTitle, 'data-author': dataAuthor, 'data-tags': dataTags } = Astro.props;
 
 // Use the earlier of the two dates
 const displayDate = videoUploadDate && videoUploadDate < dateAdded ? videoUploadDate : dateAdded;
@@ -28,7 +29,7 @@ function formatDate(date: Date, locale: string): string {
 }
 ---
 
-<li class="song-item" data-title={dataTitle} data-author={dataAuthor}>
+<li class="song-item" data-title={dataTitle} data-author={dataAuthor} data-tags={dataTags}>
   <a href={songUrl} class="song-link">
     <span class="song-icon">*</span>
     <div class="song-info">

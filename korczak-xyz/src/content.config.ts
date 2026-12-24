@@ -65,6 +65,8 @@ const songsCollection = defineCollection({
     dateAdded: z.coerce.date(),
     videoUploadDate: z.coerce.date().optional(),
     chords: z.record(z.string(), z.string()).optional(),
+    // Filters on the song list. A new tag also needs a `songs.tag.*` label.
+    tags: z.array(z.enum(['koleda'])).default([]),
   }),
 });
 
