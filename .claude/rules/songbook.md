@@ -56,6 +56,14 @@ reason, as the boxed marks in `chordMarks.css` — a glyph's ink may overhang, i
 The side layout (`renderSideLayout`) is exempt from all of this: it strips the positioning
 spaces and puts the chords in their own flex column, so `.chord-col` may be bold and is.
 
+## A song is a page of its own
+
+Until Dec 2026 every song page also carried the whole list, stacked behind the song window, so that
+the close button could reveal it without a navigation. The song window was stretched to the list's
+height to hide it, which left a short song with screens of empty space under the lyrics (owner's
+screenshot, 24 Dec 2026), and dragging the window showed the list. The close button now navigates
+to the list; nothing is drawn under the song.
+
 ## Tags
 
 `tags: [koleda]` in a song's frontmatter puts it under the *Kolędy* button on the list

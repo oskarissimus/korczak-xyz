@@ -2,7 +2,6 @@
 import { getCollection, render } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
 import ChordShapes from '../components/ChordShapes.astro';
-import SongsListContent from '../components/SongsListContent.astro';
 import '../styles/song.css';
 import { type Lang, useTranslations, getLocalizedPath } from '../i18n';
 import { hasSongVideo, songVideo } from '../utils/songVideo';
@@ -45,17 +44,11 @@ const hasVideo = hasSongVideo(song.data.slug, song.body);
 ---
 
 <Layout title={`${song.data.title} | korczak.xyz`} lang={lang} pwa="songs">
-  <div class="songs-stack">
-    <div class="songs-list-layer">
-      <SongsListContent lang={lang} />
-    </div>
-    <div
-      class="song-page"
-      data-songs-url={songsListUrl}
-      data-songs-title={`${t('Songs')} | korczak.xyz`}
-      data-song-title={`${song.data.title} | korczak.xyz`}
-      data-video-offline={t('pwa.video.offline')}
-    >
+  <div
+    class="song-page"
+    data-songs-url={songsListUrl}
+    data-video-offline={t('pwa.video.offline')}
+  >
     <div class="window song-header-window">
       <div class="song-header-bar">
         <div class="title-bar song-title-bar">
@@ -190,11 +183,11 @@ const hasVideo = hasSongVideo(song.data.slug, song.body);
         </section>
       </div>
     </div>
-    </div>
   </div>
 </Layout>
 
 <script>
+  import { navigate } from 'astro:transitions/client';
   import {
     detectAccidentalPreference,
     isChordLine,
@@ -780,11 +773,6 @@ const hasVideo = hasSongVideo(song.data.slug, song.body);
         return;
       }
 
-      // Song window closed - only the songs list is visible
-      if (songPage.classList.contains('song-closed')) {
-        return;
-      }
-
       // Spacebar: toggle autoscroll
       if (e.code === 'Space' && !e.ctrlKey && !e.altKey && !e.metaKey) {
         e.preventDefault();
@@ -886,42 +874,14 @@ const hasVideo = hasSongVideo(song.data.slug, song.body);
     window.addEventListener('online', applyVideoOfflineState);
     window.addEventListener('offline', applyVideoOfflineState);
 
-    // Closing the song window reveals the songs list underneath and
-    // rewrites the URL back to the list (back/forward re-open/close it).
-    const songsListUrl = songPage.dataset.songsUrl || '/songs/';
-
-    function setSongVisible(visible: boolean) {
-      songPage.classList.toggle('song-closed', !visible);
-      if (visible) {
-        // Undo the global close handler's inline hiding (Layout.astro)
-        songPage.querySelectorAll<HTMLElement>('.window').forEach(win => {
-          win.style.visibility = '';
-          win.style.pointerEvents = '';
-          win.style.opacity = '';
-        });
-      } else {
-        stopAutoscroll();
-      }
-      const title = visible ? songPage.dataset.songTitle : songPage.dataset.songsTitle;
-      if (title) document.title = title;
-    }
-
+    // Closing the song window goes to the songs list, like following a link to it.
     songPage.addEventListener('click', (e) => {
       if (e.target instanceof HTMLElement && e.target.classList.contains('close-btn')) {
-        setSongVisible(false);
-        // Spread the existing state: the router keeps its own bookkeeping (a history
-        // index and the scroll offsets) there, and replacing the object outright would
-        // strip it and break scroll restoration on back/forward.
-        history.pushState({ ...history.state, songOpen: false }, '', songsListUrl);
-        window.scrollTo(0, 0);
+        // Layout.astro's close handler, on `document`, would blank the page until the list arrives.
+        e.stopPropagation();
+        navigate(songPage.dataset.songsUrl || '/songs/');
       }
     });
-
-    history.replaceState({ ...history.state, songOpen: true }, '', location.href);
-    window.addEventListener('popstate', (e) => {
-      const state = e.state as { songOpen?: boolean } | null;
-      setSongVisible(state?.songOpen !== false);
-    }, scoped);
 
     // Leaving the page: drop every window/document listener registered above and stop the
     // autoscroll loop, which would otherwise keep scrolling a document that is no longer
