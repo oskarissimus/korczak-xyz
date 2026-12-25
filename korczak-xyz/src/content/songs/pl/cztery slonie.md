@@ -17,8 +17,8 @@ chords:
   D7: "x x 0 2 1 2"
 ---
 ```plaintext
- F                 C
-Były raz sobie cztery słonie,
+    F                 C
+1. Były raz sobie cztery słonie,
   g               F
 Małe, wesołe, zielone słonie,
   d7                 B
@@ -45,8 +45,8 @@ Ten pyzaty, ten smarkaty,
          C              F
 Kochają się jak wariaty!
 
- F                 C
-Płyną przez morza cztery słonie,
+    F                 C
+2. Płyną przez morza cztery słonie,
   g               F
 Małe, wesołe, zielone słonie,
   d7                 B
@@ -73,8 +73,8 @@ Ten pyzaty, ten smarkaty,
          C              F
 Kochają się jak wariaty!
 
- F                 C
-Idą przez góry cztery słonie
+    F                 C
+3. Idą przez góry cztery słonie
   g               F
 małe, wesołe, zielone słonie
   d7                 B
@@ -101,8 +101,8 @@ Ten pyzaty, ten smarkaty,
          C              F
 Kochają się jak wariaty!
 
- F                 C
-Szły przez pustynię cztery słonie
+    F                 C
+4. Szły przez pustynię cztery słonie
   g               F
 Małe, wesołe zielone słonie
   d7                 B
@@ -129,8 +129,8 @@ Ten pyzaty, ten smarkaty,
          C              F
 Kochają się jak wariaty!
 
- F                 C
-A gdy obeszły już świat cały
+    F                 C
+5. A gdy obeszły już świat cały
   g               F
 To podskoczyły i się zaśmiały
   d7                 B

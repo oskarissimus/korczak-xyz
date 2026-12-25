@@ -75,7 +75,7 @@ Gdzie Hitler i Stalin zrobili, co swoje,
       E         H      A
 Gdzie wiosna spaliną oddycha.
 
-  H
+   H
 3. Jesienią zawsze zaczyna się szkoła,
     c#                   Asus2
 A w knajpach zaczyna się picie.

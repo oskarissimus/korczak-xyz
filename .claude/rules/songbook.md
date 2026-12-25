@@ -6,6 +6,7 @@ paths:
   - "**/utils/chords.ts"
   - "**/utils/chordDiagram.ts"
   - "**/utils/refrains*"
+  - "**/utils/verses*"
   - "**/styles/song.css"
   - "**/styles/chordMarks.css"
   - "**/styles/chordAlignment.test.ts"
@@ -78,6 +79,15 @@ on its own when tapped. The choice is remembered in `localStorage` (`song-fold-r
 words or chords differ from it, since "Ref." would then send the player to the wrong line. A song
 that labels nothing (the carols) has its refrains found by a stanza coming back word for word. A
 song with nothing to fold gets no button, decided at build time.
+
+## Verses are numbered
+
+`1. ` opens a verse's first line of words, and the chord line above it moves right by the width of the
+number, so every chord stays over its syllable (owner, 25 Dec 2026). A verse is everything up to the
+next refrain, so its second half carries no number; in a song without refrains each stanza is a
+verse. Bridges and outros carry none, nor does a song with a single verse.
+`src/utils/verses.test.ts` holds the format, the sequence and the chord column, and lists the songs
+that have nothing to number.
 
 ## Tags
 

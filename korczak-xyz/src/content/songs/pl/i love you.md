@@ -8,8 +8,8 @@ dateAdded: 2025-06-25
 ---
 
 ```plaintext
-G                    D
-Olewam rząd, mandaty drogowe
+   G                    D
+1. Olewam rząd, mandaty drogowe
 C
 Dilerów, maklerów, warty honorowe
 G                         D
@@ -62,8 +62,8 @@ Oh yeah! Chcę ci powiedzieć
 C
 I love you, I love you, I love you
 
-G                           D
-Pozytywnego coś, pozytywnego coś
+   G                           D
+2. Pozytywnego coś, pozytywnego coś
 C
 Tak bardzo chciałbym dać dziś Tobie
 G                        D
@@ -115,8 +115,8 @@ Oh yeah! Chcę ci powiedzieć
 C
 I love you, I love you, I love you
 
-G                                   D
-W moim śmietniku obgryzałem wszystkie kości
+   G                                   D
+3. W moim śmietniku obgryzałem wszystkie kości
 C
 Bo ja chciałbym żyć w mieście miłości
 G                                D

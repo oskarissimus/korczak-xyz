@@ -12,8 +12,8 @@ chords:
   F: "1 3 3 2 1 1"
 ---
 ```plaintext
-G                                     C
-Mother, do you think they'll drop the bomb?
+   G                                     C
+1. Mother, do you think they'll drop the bomb?
 G                                      C
 Mother, do you think they'll like this song?
 C                                            G
@@ -54,8 +54,8 @@ ooo Babe, of course Mamma's gonna help buuuiild the wall.
 Solo:
 G C G C G C D C G
 
-G                                C
-Mother, do you think she's good enough.
+   G                                C
+2. Mother, do you think she's good enough.
 G
 For me?
 G                               C
