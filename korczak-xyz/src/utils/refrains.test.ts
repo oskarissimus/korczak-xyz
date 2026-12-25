@@ -24,6 +24,21 @@ describe('refrains', () => {
     expect(bare).toEqual([]);
   });
 
+  it('are labelled one way: `Ref.:` or `Ref. 2x:`, on a line of its own', () => {
+    const odd = readdirSync(dir).flatMap(name =>
+      songBlocks(read(name)).flatMap(lines => [
+        ...lines
+          .filter(line => /^\s*(ref|refren|chorus)(?![\p{L}])/iu.test(line) && !/^Ref\.(?: \d+x)?:$/.test(line))
+          .map(line => `${name}: ${line}`),
+        // Every repeat that folds carries the label too.
+        ...findRefrainRepeats(lines)
+          .filter(({ start }) => !lines[start].startsWith('Ref.'))
+          .map(({ hint }) => `${name}: ${hint}`),
+      ])
+    );
+    expect(odd).toEqual([]);
+  });
+
   it('fold when they repeat an earlier one, and the first stays', () => {
     expect(folded('here comes the sun.mdx')).toEqual([
       '1x Here comes the sun, here comes the sun,',
@@ -44,12 +59,17 @@ describe('refrains', () => {
     expect(folded('warszawa.md').map(r => r.slice(0, 2))).toEqual(['2x', '2x']);
   });
 
-  it('are found without a label, in a song that labels nothing', () => {
+  it('fold where a carol or a song had none labelled', () => {
     expect(folded('gdy sie chrystus rodzi.mdx')).toHaveLength(6);
     expect(folded('pieski male dwa.md')).toHaveLength(5);
     expect(folded('bog sie rodzi.mdx')).toHaveLength(4);
     expect(folded('gdy sliczna panna.mdx')).toHaveLength(6);
-    expect(folded('i love you.md').some(r => r.includes('Tylko na Tobie'))).toBe(true);
+    expect(folded('i love you.md')).toHaveLength(2);
+  });
+
+  it('are found without a label, in a song that labels nothing', () => {
+    const lines = ['a', 'One', 'C', 'Two', '', '1. Verse', '', 'a', 'One', 'C', 'Two'];
+    expect(findRefrainRepeats(lines)).toMatchObject([{ start: 7, end: 11, times: 1, hint: 'One' }]);
   });
 
   it('do not include a repeated verse where the song labels its refrains', () => {

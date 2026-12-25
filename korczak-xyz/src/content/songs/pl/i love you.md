@@ -44,6 +44,7 @@ Chcę mieć w Tobie przyjaciela
 C
 Poczuć coś, poczuć coś, coś Ci dać
 
+Ref.:
 G           C        D
 Oh yeah! Chcę Ci powiedzieć
 C
@@ -96,6 +97,7 @@ I kiedy, kiedy znikasz, kiedy Ciebie nie ma
 C
 W powietrzu czuję, czegoś mi brakuje
 
+Ref.:
 G           C        D
 Oh yeah! Chcę Ci powiedzieć
 C
@@ -131,6 +133,7 @@ I love you, I love you, I love you, I love you, I love you
 C
 I love you, I love you, I
 
+Ref.:
 G           C        D
 Oh yeah! Chcę Ci powiedzieć
 C
@@ -148,6 +151,7 @@ Oh yeah! Chcę ci powiedzieć
 C
 I love you, I love you, I love you
 
+Ref.:
 G           C        D
 Oh yeah! Chcę ci powiedzieć
 C

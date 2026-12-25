@@ -35,6 +35,7 @@ Hej, świeci słońce, wieje wiatr,
 D7          G7
 A one idą w świat.
 
+Ref.:
            F      d       g     C
 Cztery słonie, zielone słonie,
         F        d       g    C
@@ -62,6 +63,7 @@ i wyciągnęły z wody go,
 D7          G7
 Wiec strasznie rade są!
 
+Ref.:
            F      d       g     C
 Cztery słonie, zielone słonie,
         F        d       g    C
@@ -89,6 +91,7 @@ I wyciągnęły wreszcie go
 D7          G7
 Wiec strasznie rade są!
 
+Ref.:
            F      d       g     C
 Cztery słonie, zielone słonie,
         F        d       g    C
@@ -116,6 +119,7 @@ Oj zmyka zaraz straszny lew
 D7          G7
 A one dalej w śpiew!
 
+Ref.:
            F      d       g     C
 Cztery słonie, zielone słonie,
         F        d       g    C
@@ -141,6 +145,7 @@ Gdy obok brata wędruje brat
 Cóż im uczynić może kto
 Gdy zawsze razem są!
 
+Ref.:
            F      d       g     C
 Cztery słonie, zielone słonie,
         F        d       g    C

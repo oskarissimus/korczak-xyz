@@ -7,6 +7,7 @@ language: pl
 dateAdded: 2026-08-02
 ---
 ```plaintext
+Ref.:
 G         C
 Aaaaaaaaa ciasto
 G         C
@@ -23,6 +24,7 @@ Nie chcę buły
 G      C
 Dajcie ciasto
 
+Ref.:
 G         C
 Aaaaaaaaa ciasto
 G         C

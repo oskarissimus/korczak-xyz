@@ -16,14 +16,15 @@ Tu dynia jak słońce, tam główka sałaty,
   E              A
 A w kącie ogórek wąsaty.
 
-      D
-Ref. {Ogórek, ogórek, ogórek,
+Ref. 2x:
+D
+Ogórek, ogórek, ogórek,
            A
 Zielony ma garniturek,
 G        A D
 I czapkę i sandały,
 E                A
-Zielony, zielony jest cały.} x2
+Zielony, zielony jest cały.
 
    D                A
 2. Czasami jesienią na grządkę w ogrodzie,
@@ -34,12 +35,13 @@ Parasol ma w ręku, konewkę ma z chmur,
 E                  A
 I deszczem podlewa ogórki.
 
-      D
-Ref. {Ogórek, ogórek, ogórek,
+Ref. 2x:
+D
+Ogórek, ogórek, ogórek,
            A
 Zielony ma garniturek,
 G        A D
 I czapkę i sandały,
 E                A
-Zielony, zielony jest cały.} x2
+Zielony, zielony jest cały.
 ```

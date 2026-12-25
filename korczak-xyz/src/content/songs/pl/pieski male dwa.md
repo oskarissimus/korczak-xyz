@@ -14,6 +14,7 @@ Nie wiedziały jak, biegły przeszło milkę
 C           a    d         G     C
 I znalazły coś - taką dużą białą kość.
 
+Ref.:
         a
 Si bon, si bon,
 d
@@ -30,6 +31,7 @@ Nie wiedziały jak, znalazły kładeczkę,
 C           a    d                G      C
 I choć była zła, przeszły po niej pieski dwa.
 
+Ref.:
         a
 Si bon, si bon,
 d
@@ -46,6 +48,7 @@ Zobaczyły tam czerwoną biedronkę,
 C           a    d            G      C
 A biedronka ta, dużo czarnych kropek ma.
 
+Ref.:
         a
 Si bon, si bon,
 d
@@ -62,6 +65,7 @@ O biedronkę tę omal się pobiły,
 C               a       d           G      C
 Bo każdy z nich chciał, żeby ją dla siebie miał.
 
+Ref.:
         a
 Si bon, si bon,
 d
@@ -78,6 +82,7 @@ C             a         d                 G
 C             a       d                    G     C
 Nabrać na jej wdzięk, z dwóch serc słychać cichy jęk.
 
+Ref.:
          a
 Si bon, si bon,
 d
@@ -94,6 +99,7 @@ O przygodzie swej nie rzekły nikomu,
 C             a    d           G        C
 Weszły w budę swą, teraz sobie smacznie śpią.
 
+Ref.:
          a
 Si bon, si bon,
 d

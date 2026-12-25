@@ -68,7 +68,9 @@ to the list; nothing is drawn under the song.
 ## Refrains are written out, and fold on the page
 
 A song's text carries every refrain in full, with its chords; `src/utils/refrains.test.ts` fails on a
-bare `Ref.` or `Hej! Ha! ...` (owner, 25 Dec 2026). Repeats are labelled `Ref.:` or `Ref. 2x:`. The
+bare `Ref.` or `Hej! Ha! ...` (owner, 25 Dec 2026). Every
+refrain, carols included, is labelled one way, on a line of its own: `Ref.:`, or `Ref. 2x:` when it is
+sung more than once. The same test holds that. The
 short form is the *Refreny* button: it folds each repeat to one `[+] Ref.: first line…`, which opens
 on its own when tapped. The choice is remembered in `localStorage` (`song-fold-refrains`).
 
