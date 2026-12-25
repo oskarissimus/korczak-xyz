@@ -5,6 +5,7 @@ paths:
   - "**/content/songs/**"
   - "**/utils/chords.ts"
   - "**/utils/chordDiagram.ts"
+  - "**/utils/refrains*"
   - "**/styles/song.css"
   - "**/styles/chordMarks.css"
   - "**/styles/chordAlignment.test.ts"
@@ -63,6 +64,18 @@ the close button could reveal it without a navigation. The song window was stret
 height to hide it, which left a short song with screens of empty space under the lyrics (owner's
 screenshot, 24 Dec 2026), and dragging the window showed the list. The close button now navigates
 to the list; nothing is drawn under the song.
+
+## Refrains are written out, and fold on the page
+
+A song's text carries every refrain in full, with its chords; `src/utils/refrains.test.ts` fails on a
+bare `Ref.` or `Hej! Ha! ...` (owner, 25 Dec 2026). Repeats are labelled `Ref.:` or `Ref. 2x:`. The
+short form is the *Refreny* button: it folds each repeat to one `[+] Ref.: first line…`, which opens
+on its own when tapped. The choice is remembered in `localStorage` (`song-fold-refrains`).
+
+`src/utils/refrains.ts` decides what folds. The first refrain never does, and neither does one whose
+words or chords differ from it, since "Ref." would then send the player to the wrong line. A song
+that labels nothing (the carols) has its refrains found by a stanza coming back word for word. A
+song with nothing to fold gets no button, decided at build time.
 
 ## Tags
 

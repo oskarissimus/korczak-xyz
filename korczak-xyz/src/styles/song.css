@@ -320,6 +320,42 @@
 }
 
 
+/* Lyrics about to be folded are not drawn whole first; see the inline script in SongPostPage. */
+.song-folding .blog_post pre code {
+    animation: song-folding-timeout 0s 2s backwards;
+}
+
+@keyframes song-folding-timeout {
+    from { visibility: hidden; }
+}
+
+/* A refrain folded to one line, and the same line above it once it is opened again. */
+.blog_post pre code .refrain-fold {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 4px 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    color: var(--retro-cyan);
+    font: inherit;
+    line-height: 1.0;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.blog_post.light-mode pre code .refrain-fold {
+    color: var(--retro-navy);
+}
+
+.refrains-toggle .btn-icon {
+    font-family: 'VT323', monospace;
+}
+
 /* Desktop title and meta */
 .song-desktop-title {
     text-align: center;

@@ -95,6 +95,8 @@ export const ui = {
     'song.video': 'Video',
     'song.videoHide': 'Hide Video',
     'song.chordShapes': 'Chord shapes',
+    'song.refrains': 'Refrains',
+    'song.refrainsTitle': 'Fold or unfold repeated refrains',
 
     // Auth
     'Login': 'Login',
@@ -439,6 +441,8 @@ export const ui = {
     'song.video': 'Wideo',
     'song.videoHide': 'Ukryj Wideo',
     'song.chordShapes': 'Układy akordów',
+    'song.refrains': 'Refreny',
+    'song.refrainsTitle': 'Zwiń lub rozwiń powtórzone refreny',
 
     // Auth
     'Login': 'Logowanie',

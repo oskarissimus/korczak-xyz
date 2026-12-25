@@ -4,6 +4,7 @@ import Layout from '../layouts/Layout.astro';
 import ChordShapes from '../components/ChordShapes.astro';
 import '../styles/song.css';
 import { type Lang, useTranslations, getLocalizedPath } from '../i18n';
+import { hasRefrainRepeats } from '../utils/refrains';
 import { hasSongVideo, songVideo } from '../utils/songVideo';
 import { SelfHostedVideo } from '../components/Video';
 
@@ -41,9 +42,21 @@ const songsListUrl = getLocalizedPath('/songs/', lang);
 // from /apps/admin/ needs no edit to the song. Same test as the 📺 marker in the songs list.
 const video = songVideo(song.data.slug);
 const hasVideo = hasSongVideo(song.data.slug, song.body);
+
+// Asked at build time, so the button is in the first paint or not there at all.
+const hasRefrains = hasRefrainRepeats(song.body);
 ---
 
 <Layout title={`${song.data.title} | korczak.xyz`} lang={lang} pwa="songs">
+  {/* With folding remembered, the lyrics wait for the script that folds them rather than being
+      drawn whole and then moving up. song.css shows them anyway if it never comes. */}
+  {hasRefrains && (
+    <script is:inline>
+      try {
+        if (localStorage.getItem('song-fold-refrains') === 'true') document.documentElement.classList.add('song-folding');
+      } catch {}
+    </script>
+  )}
   <div
     class="song-page"
     data-songs-url={songsListUrl}
@@ -89,6 +102,7 @@ const hasVideo = hasSongVideo(song.data.slug, song.body);
                 <span class="column-count">1</span>
                 <button class="column-increase" title="More columns">▶︎</button>
               </span>
+              {hasRefrains && <button class="refrains-toggle" title={t('song.refrainsTitle')} aria-pressed="false"><span class="btn-icon">[-]</span><span class="btn-label">{t('song.refrains')}</span></button>}
               <button class="autoscroll-toggle" title="Start/stop autoscroll">
                 <span class="btn-icon">▶︎</span>
                 <span class="btn-label">{t('song.scroll')}</span>
@@ -102,7 +116,7 @@ const hasVideo = hasSongVideo(song.data.slug, song.body);
               {hasVideo && (
                 <button class="video-toggle" title="Toggle video">
                   <span class="btn-icon">📺</span>
-                  <span class="btn-label">{t('song.video')}</span>
+                  <span class="btn-label">{t('song.videoHide')}</span>
                 </button>
               )}
             </div>
@@ -156,6 +170,7 @@ const hasVideo = hasSongVideo(song.data.slug, song.body);
               <span class="column-count">1</span>
               <button class="column-increase" title="More columns">▶︎</button>
             </span>
+            {hasRefrains && <button class="refrains-toggle" title={t('song.refrainsTitle')} aria-pressed="false"><span class="btn-icon">[-]</span><span class="btn-label">{t('song.refrains')}</span></button>}
             <button class="autoscroll-toggle" title="Start/stop autoscroll">
               <span class="btn-icon">▶︎</span>
               <span class="btn-label">{t('song.scroll')}</span>
@@ -169,7 +184,7 @@ const hasVideo = hasSongVideo(song.data.slug, song.body);
             {hasVideo && (
               <button class="video-toggle" title="Toggle video">
                 <span class="btn-icon">📺</span>
-                <span class="btn-label">{t('song.video')}</span>
+                <span class="btn-label">{t('song.videoHide')}</span>
               </button>
             )}
           </div>
@@ -194,6 +209,7 @@ const hasVideo = hasSongVideo(song.data.slug, song.body);
     transposeLine,
     type AccidentalPreference,
   } from '../utils/chords';
+  import { findRefrainRepeats, type RefrainRepeat } from '../utils/refrains';
   import { createWakeLock } from '../utils/wakeLock';
 
   /* Hands are on the guitar, not the phone, for as long as the lyrics are scrolling. */
@@ -230,6 +246,7 @@ const hasVideo = hasSongVideo(song.data.slug, song.body);
     const autoscrollSpeedDisplays = document.querySelectorAll('.autoscroll-speed');
     const videoToggleBtns = document.querySelectorAll('.video-toggle');
     const chordShapesToggleBtns = document.querySelectorAll('.chord-shapes-toggle');
+    const refrainsToggleBtns = document.querySelectorAll('.refrains-toggle');
     const chordShapeBlocks = document.querySelectorAll('.chord-shapes');
 
     const FONT_SIZES = [1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.4];
@@ -244,6 +261,7 @@ const hasVideo = hasSongVideo(song.data.slug, song.body);
     const AUTOSCROLL_KEY = 'song-autoscroll-speed';
     const VIDEO_KEY = 'song-show-video';
     const CHORD_SHAPES_KEY = 'song-show-chord-shapes';
+    const REFRAINS_KEY = 'song-fold-refrains';
 
     // Chord parsing and transposition live in src/utils/chords.ts, where they are unit-tested.
     // Set once the lyrics are read, so a song written in flats keeps answering in flats.
@@ -261,6 +279,9 @@ const hasVideo = hasSongVideo(song.data.slug, song.body);
     let accumulatedScroll = 0;
     let showVideo = localStorage.getItem(VIDEO_KEY) !== 'false';
     let showChordShapes = localStorage.getItem(CHORD_SHAPES_KEY) !== 'false';
+    let foldRefrains = localStorage.getItem(REFRAINS_KEY) === 'true';
+    // Refrains opened one at a time while the rest are folded, by their first line.
+    const openRefrains = new Set<number>();
 
     function applyFontSize() {
       [contentMobile, contentDesktop].forEach(content => {
@@ -386,6 +407,56 @@ const hasVideo = hasSongVideo(song.data.slug, song.body);
       return groups;
     }
 
+    // Chord lines are highlighted, and each is kept in one span with the lyrics under it so a
+    // column never breaks between them.
+    function renderTopLayout(lines: string[]): string {
+      const visible = showChords
+        ? lines.map(line => transposeLine(line, transposeValue, accidentals))
+        : lines.filter(line => !isChordLine(line));
+
+      function renderGroup(group: string): string {
+        return group.split('\n').map(line => {
+          if (isChordLine(line)) {
+            return `<span class="chord-line">${escapeHtml(line)}</span>`;
+          }
+          // Handle empty lines with visible spacing
+          if (line.trim() === '') {
+            return `<span class="empty-line">&nbsp;</span>`;
+          }
+          return escapeHtml(line);
+        }).join('\n');
+      }
+
+      return groupChordAndLyrics(visible)
+        .map(group => `<span class="lyrics-group">${renderGroup(group)}</span>`)
+        .join('\n');
+    }
+
+    function renderLines(lines: string[]): string {
+      if (lines.length === 0) return '';
+      return sideLayout && showChords ? renderSideLayout(lines) : renderTopLayout(lines);
+    }
+
+    function renderFold({ start, times, hint }: RefrainRepeat, open: boolean): string {
+      const label = `Ref.${times > 1 ? ` ${times}x` : ''}:${open ? '' : ` ${hint}`}`;
+      return `<button type="button" class="refrain-fold" data-refrain="${start}" aria-expanded="${open}">${open ? '[-]' : '[+]'} ${escapeHtml(label)}</button>`;
+    }
+
+    function renderSong(lines: string[]): string {
+      if (!foldRefrains) return renderLines(lines);
+
+      const parts: string[] = [];
+      let from = 0;
+      for (const repeat of findRefrainRepeats(lines)) {
+        const open = openRefrains.has(repeat.start);
+        parts.push(renderLines(lines.slice(from, repeat.start)), renderFold(repeat, open));
+        if (open) parts.push(renderLines(lines.slice(repeat.textStart, repeat.end)));
+        from = repeat.end;
+      }
+      parts.push(renderLines(lines.slice(from)));
+      return parts.filter(part => part !== '').join('\n');
+    }
+
     // Store original content for each code element
     const originalContent = new Map<Element, string>();
 
@@ -415,60 +486,7 @@ const hasVideo = hasSongVideo(song.data.slug, song.body);
           const original = originalContent.get(codeEl);
           if (!original) return;
 
-          const lines = original.split('\n');
-
-          if (sideLayout && showChords) {
-            // Use side layout rendering
-            codeEl.innerHTML = renderSideLayout(lines);
-          } else if (showChords) {
-            // Transpose chord lines
-            const processedLines = lines.map(line => transposeLine(line, transposeValue, accidentals));
-
-            // Helper function to render a group with chord lines highlighted
-            function renderGroup(group: string): string {
-              const groupLines = group.split('\n');
-              return groupLines.map(line => {
-                if (isChordLine(line)) {
-                  return `<span class="chord-line">${escapeHtml(line)}</span>`;
-                }
-                // Handle empty lines with visible spacing
-                if (line.trim() === '') {
-                  return `<span class="empty-line">&nbsp;</span>`;
-                }
-                return escapeHtml(line);
-              }).join('\n');
-            }
-
-            // Group chord+lyrics pairs and wrap in spans to prevent column breaks
-            const groups = groupChordAndLyrics(processedLines);
-            codeEl.innerHTML = groups.map(group =>
-              `<span class="lyrics-group">${renderGroup(group)}</span>`
-            ).join('\n');
-          } else {
-            // Filter out chord lines (no need to transpose if hidden)
-            const processedLines = lines.filter(line => !isChordLine(line));
-
-            // Helper function to render a group with chord lines highlighted
-            function renderGroup(group: string): string {
-              const groupLines = group.split('\n');
-              return groupLines.map(line => {
-                if (isChordLine(line)) {
-                  return `<span class="chord-line">${escapeHtml(line)}</span>`;
-                }
-                // Handle empty lines with visible spacing
-                if (line.trim() === '') {
-                  return `<span class="empty-line">&nbsp;</span>`;
-                }
-                return escapeHtml(line);
-              }).join('\n');
-            }
-
-            // Group chord+lyrics pairs and wrap in spans to prevent column breaks
-            const groups = groupChordAndLyrics(processedLines);
-            codeEl.innerHTML = groups.map(group =>
-              `<span class="lyrics-group">${renderGroup(group)}</span>`
-            ).join('\n');
-          }
+          codeEl.innerHTML = renderSong(original.split('\n'));
         });
       });
       chordsBtns.forEach(btn => {
@@ -484,6 +502,36 @@ const hasVideo = hasSongVideo(song.data.slug, song.body);
       updateLayoutToggle();
       updateTransposeDisplay();
     }
+
+    function applyRefrainFolding() {
+      applyChordVisibility();
+      refrainsToggleBtns.forEach(btn => {
+        const icon = btn.querySelector('.btn-icon');
+        if (icon) icon.textContent = foldRefrains ? '[+]' : '[-]';
+        btn.setAttribute('aria-pressed', String(foldRefrains));
+      });
+    }
+
+    refrainsToggleBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        foldRefrains = !foldRefrains;
+        openRefrains.clear();
+        applyRefrainFolding();
+        localStorage.setItem(REFRAINS_KEY, String(foldRefrains));
+      });
+    });
+
+    [contentMobile, contentDesktop].forEach(content => {
+      content?.addEventListener('click', (e) => {
+        const fold = e.target instanceof Element ? e.target.closest<HTMLElement>('.refrain-fold') : null;
+        if (!fold) return;
+        const start = Number(fold.dataset.refrain);
+        if (!openRefrains.delete(start)) openRefrains.add(start);
+        applyChordVisibility();
+        // The lyrics were drawn anew, and the button that was pressed with them.
+        content.querySelector<HTMLElement>(`.refrain-fold[data-refrain="${start}"]`)?.focus({ preventScroll: true });
+      });
+    });
 
     function updateLayoutToggle() {
       layoutToggleBtns.forEach(btn => {
@@ -744,9 +792,9 @@ const hasVideo = hasSongVideo(song.data.slug, song.body);
 
     window.addEventListener('wheel', handleManualScroll, { passive: true, ...scoped });
     window.addEventListener('touchstart', (e) => {
-      // Don't stop autoscroll if touching the autoscroll buttons
+      // Don't stop autoscroll if touching the autoscroll buttons, or opening a refrain
       if (e.target instanceof Element &&
-          (e.target.closest('.autoscroll-toggle') || e.target.closest('.autoscroll-controls'))) {
+          e.target.closest('.autoscroll-toggle, .autoscroll-controls, .refrain-fold')) {
         return;
       }
       handleManualScroll();
@@ -850,7 +898,8 @@ const hasVideo = hasSongVideo(song.data.slug, song.body);
     applyFontSize();
     applyLightMode();
     storeOriginalContent();
-    applyChordVisibility();
+    applyRefrainFolding();
+    document.documentElement.classList.remove('song-folding');
     applyColumns();
     updateAutoscrollUI();
     applyVideoVisibility();
