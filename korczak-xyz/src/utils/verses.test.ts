@@ -11,7 +11,6 @@ const songs = readdirSync(dir).map(name => ({
 
 /** One verse, or none: nothing to count. */
 const UNNUMBERED = [
-  'ciasto.md',
   'jingle bells.mdx',
   'never going back again.mdx',
   'papaja markauja mango ananas.mdx',
