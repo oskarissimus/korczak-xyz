@@ -46,6 +46,9 @@ describe('refrains', () => {
 
   it('are found without a label, in a song that labels nothing', () => {
     expect(folded('gdy sie chrystus rodzi.mdx')).toHaveLength(6);
+    expect(folded('pieski male dwa.md')).toHaveLength(5);
+    expect(folded('bog sie rodzi.mdx')).toHaveLength(4);
+    expect(folded('gdy sliczna panna.mdx')).toHaveLength(6);
     expect(folded('i love you.md').some(r => r.includes('Tylko na Tobie'))).toBe(true);
   });
 
