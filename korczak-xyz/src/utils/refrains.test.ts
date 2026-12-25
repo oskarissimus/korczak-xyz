@@ -53,6 +53,7 @@ describe('refrains', () => {
     expect(folded('barka.mdx')).toHaveLength(3);
     expect(folded('mother.md')).toEqual([]);
     expect(folded('jingle bells.mdx')).toEqual([]);
+    expect(folded('wsrod nocnej ciszy.mdx')).toEqual([]);
   });
 
   it('count a refrain written out twice', () => {

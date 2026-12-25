@@ -25,8 +25,9 @@ And the dreams that you dreamed of
 G                     a      F
 Dreams really do come true
 
-   C
-3. Someday I'll wish upon a star
+Ref.:
+C
+Someday I'll wish upon a star
 e                                    a      F
 Wake up where the clouds are far behind me
 C
@@ -35,7 +36,7 @@ e                                a             F
 High above the chimney tops is where you'll find me
 
    C         e
-4. Somewhere over the rainbow
+3. Somewhere over the rainbow
 F        C
 Bluebirds fly
 F       C
@@ -43,8 +44,9 @@ And the dreams that you dare to
 G                  a      F
 Oh why oh why can't I
 
-   C
-5. Someday I'll wish upon a star
+Ref.:
+C
+Someday I'll wish upon a star
 e                                    a      F
 Wake up where the clouds are far behind me
 C
@@ -53,7 +55,7 @@ e                                a             F
 High above the chimney tops is where you'll find me
 
    C          e
-6. Somewhere over the rainbow
+4. Somewhere over the rainbow
 F      C
 Way up high
 F        C
